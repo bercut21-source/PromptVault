@@ -1,0 +1,6 @@
+{
+  "name": "PromptVault",
+  "description": "A local, full-featured Prompt Library application with offline storage, categorizations, models, favorites, and detailed prompt cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
