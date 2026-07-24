@@ -1,7 +1,11 @@
 export interface PromptVersion {
   id: string;
   versionLabel: string;
-  content: string;
+  content?: string;
+  description?: string;
+  promptJson?: string;
+  image?: string; // Intermediate iteration photo / result
+  references?: PromptReference[]; // References specific to this iteration
   updatedAt: number;
 }
 

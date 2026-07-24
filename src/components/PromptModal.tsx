@@ -2,33 +2,42 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, 
   Save, 
-  Archive, 
   Star, 
   History, 
   FileText, 
-  Link, 
   Cpu, 
   Tag, 
-  ChevronRight, 
   Trash2, 
   Copy,
   Code,
   Image as ImageIcon,
-  CheckCircle,
-  FileCode,
-  ListRestart,
-  Paperclip,
   Plus,
   Send,
   MessageSquare,
-  Import,
   Sparkles,
   Clipboard,
-  Layers,
   FolderOpen,
   Download,
-  Upload
+  Upload,
+  Maximize2,
+  Minimize2,
+  Check,
+  Edit2,
+  Eraser,
+  FileUp,
+  Pencil,
+  Braces,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  RefreshCw,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Search,
+  Move
 } from 'lucide-react';
+import mammoth from 'mammoth';
 import type { Prompt, PromptVersion, PromptReference, ChatMessage } from '../types';
 import { addPrompt, updatePrompt } from '../db';
 import { cn, safeUUID, safeAlert, safeConfirm } from '../lib/utils';
@@ -54,94 +63,112 @@ export function PromptModal({
   // Translation dictionary
   const t = {
     ru: {
-      titlePlaceholder: "Название промпта (например: SEO генератор) *",
+      titlePlaceholder: "Название промпта (например: Cyber-Organic Portrait Generator) *",
       save: "Сохранить промпт",
       cancel: "Закрыть",
       favorite: "Избранное",
-      promptContent: "Текст самого промпта",
+      promptContent: "ОСНОВНОЙ ПРОМПТ ИТЕРАЦИИ",
       promptContentPlaceholder: "Введите или вставьте сюда текст промпта / системные инструкции...",
-      shortDesc: "Краткое описание / Задача",
-      shortDescPlaceholder: "Например: Создает продающие заголовки",
-      versions: "История версий",
-      createVersion: "Зафиксировать версию",
-      finalResult: "Итоговый результат работы (код, текст)",
-      finalResultPlaceholder: "Вставьте полученный текст, HTML, JSON или итоговый результат генерации нейросети...",
-      sourceFiles: "Исходные файлы / Контекст",
-      sourceFilesPlaceholder: "Сюда можно вставить исходные данные, json конфигурацию или исходный код API...",
-      references: "Фото референсов используемых в промпте",
-      referencesHelp: "Перетащите референсы сюда, вставьте из буфера (Ctrl+V) или кликните",
-      resultPlaceholder: "Стоп-кадр / Фото результата",
-      resultHelp: "Кликните сюда, перетащите или вставьте с буфера главное фото результата промпта. (Оно венчает карточку!)",
-      chatTitle: "Импортированный чат (Gemini / Claude / GPT)",
-      chatHelp: "Журнал сообщений и логики разработки промпта",
-      senderUser: "Я (Пользователь)",
-      senderAI: "ИИ (Gemini / Другой)",
-      addMessage: "Добавить реплику",
-      pasteChatPrompt: "Быстрый импорт: вставьте скопированный лог переписки...",
-      chatImportButton: "Распознать лог",
-      colSelection: "Выберите или введите папку коллекции",
-      modSelection: "Выберите или введите модель ИИ",
+      shortDesc: "ЛОГИКА И МЕТОДОЛОГИЯ",
+      shortDescPlaceholder: "Описание логики, переменных {{variable}}, нюансов и методологии генерации...",
+      iterationsTitle: "ЭВОЛЮЦИЯ ИТЕРАЦИЙ",
+      addIteration: "+ Новая итерация",
+      addIterationPhoto: "+ Загрузить фото",
+      activeLabel: "(Активна)",
+      finalResult: "РЕЗУЛЬТАТ ГЕНЕРАЦИИ",
+      finalResultPlaceholder: "Вставьте итоговый текст, код или описание результата...",
+      references: "ВХОДНЫЕ РЕСУРСЫ / РЕФЕРЕНСЫ",
+      referencesHelp: "Перетащите референсы сюда, нажмите Ctrl+V или кликните для загрузки",
+      resultPlaceholder: "РЕЗУЛЬТАТ ГЕНЕРАЦИИ (ФОТО/СТОП-КАДР)",
+      chatTitle: "КОНТЕКСТ ЧАТА / ДИАЛОГ С ИИ",
+      clearChat: "Очистить чат",
+      confirmClearChat: "Вы действительно хотите полностью очистить логи диалога?",
+      senderUser: "ПОЛЬЗОВАТЕЛЬ",
+      senderAI: "ИИ",
+      addMessage: "Отправить в чат",
+      pasteChatPrompt: "Быстрый импорт: вставьте скопированный текст переписки...",
+      parseBtn: "Разобрать в диалог",
       tags: "Теги промпта (Enter)",
       tagsPlaceholder: "Добавить тег...",
-      archivePrompt: "Отправить промпт в архив",
-      metaTitle: "Параметры и Классификация",
-      step1: "1. Референсы и входные материалы",
-      step2: "2. Диалог с ИИ (Gemini Чат-лог)",
-      step3: "3. Текст промпта и Версии",
-      step4: "4. Конечный результат и Стоп-кадр",
       clipboardSuccess: "Изображение вставлено из буфера!",
-      errorEmptyTitle: "Пожалуйста, введите название шаблона промпта!",
-      errorEmptyPrompt: "Пожалуйста, заполните поле текста промпта!",
-      clearAllRefs: "Очистить все референсы",
+      errorEmptyTitle: "Пожалуйста, введите название промпта!",
+      errorEmptyPrompt: "Пожалуйста, заполните поле основного промпта!",
+      clearAllRefs: "Очистить все",
       pasteClipboardBtn: "Вставить из буфера",
-      chatBubblePlaceholderLabel: "Содержимое реплики...",
+      fullScreen: "Во весь экран",
+      tokens: "Токенов",
+      importFile: "Импорт файла (DOCX, PDF, TXT, MD, JSON)",
+      addRef: "Добавить",
+      changeResult: "Изменить фото",
+      copied: "Скопировано!",
+      copy: "Копировать",
+      edit: "Редактировать",
+      saveEdit: "Готово",
+      setAsMainResult: "Сделать главным результатом",
+      jsonSectionTitle: "КОНВЕРТАТОР В JSON / СТРУКТУРИРОВАННЫЙ ПРОМПТ",
+      convertToJSON: "Конвертировать в JSON",
+      copyJSON: "Копировать JSON",
+      applyJSON: "Применить в промпт",
+      jsonPlaceholder: "JSON-представление промпта появится здесь. Вы можете редактировать его вручную...",
+      validJson: "Корректный JSON",
+      invalidJson: "Ошибка в JSON",
+      activeIterationInfo: "Текущая итерация",
     },
     en: {
-      titlePlaceholder: "Prompt template title *",
-      save: "Save Prompt Template",
+      titlePlaceholder: "Prompt title (e.g. Cyber-Organic Portrait Generator) *",
+      save: "Save Prompt",
       cancel: "Close",
       favorite: "Favorite",
-      promptContent: "Core Prompt Content",
-      promptContentPlaceholder: "Enter template tags or system rules here...",
-      shortDesc: "Short description / Goal",
-      shortDescPlaceholder: "e.g. Generation for e-commerce headlines",
-      versions: "Versions history",
-      createVersion: "Snapshot current version",
-      finalResult: "Final Output / Target Deliverable",
-      finalResultPlaceholder: "Paste final code, markdown generated text or beautiful result strings...",
-      sourceFiles: "Source Context & Scripts",
-      sourceFilesPlaceholder: "Insert initial json payloads, schema definitions, or context variables here...",
-      references: "Reference images / materials used",
-      referencesHelp: "Drag refs here, paste from clipboard (Ctrl+V) or click to browse",
-      resultPlaceholder: "Main Photo or Result screenshot",
-      resultHelp: "Click, drop, or press Ctrl+V to store the final result image. (Crowns card heads!)",
-      chatTitle: "Imported Workspace Chat (Gemini / ChatGPT)",
-      chatHelp: "Conversation dialogues tracking the inception workflow",
-      senderUser: "User",
-      senderAI: "AI / Gemini",
-      addMessage: "Add bubble",
-      pasteChatPrompt: "Fast import: paste raw thread log text...",
-      chatImportButton: "Auto-parse log",
-      colSelection: "Collection Category",
-      modSelection: "Target AI Model",
+      promptContent: "MAIN PROMPT FOR ITERATION",
+      promptContentPlaceholder: "Enter prompt instructions, system parameters, or formulas...",
+      shortDesc: "LOGIC & METHODOLOGY",
+      shortDescPlaceholder: "Explain variables {{variable}}, logic, and generation methodology...",
+      iterationsTitle: "ITERATIONS EVOLUTION",
+      addIteration: "+ New Iteration",
+      addIterationPhoto: "+ Upload Photo",
+      activeLabel: "(Active)",
+      finalResult: "GENERATION RESULT",
+      finalResultPlaceholder: "Paste final generated code, markdown or result string...",
+      references: "INPUT RESOURCES / REFERENCES",
+      referencesHelp: "Drag refs here, press Ctrl+V, or click to upload",
+      resultPlaceholder: "GENERATION RESULT (PHOTO/FRAME)",
+      chatTitle: "CHAT CONTEXT / AI DIALOGUE LOG",
+      clearChat: "Clear Chat",
+      confirmClearChat: "Are you sure you want to clear all dialogue logs?",
+      senderUser: "USER",
+      senderAI: "AI",
+      addMessage: "Send to chat",
+      pasteChatPrompt: "Fast import: paste raw conversation transcript...",
+      parseBtn: "Parse to Dialogue",
       tags: "Prompt Tags (Enter)",
       tagsPlaceholder: "Add tag...",
-      archivePrompt: "Archive this prompt template",
-      metaTitle: "Parameters & Classification",
-      step1: "1. Preparatory references & source data",
-      step2: "2. Visual Chat-log: Conversational history",
-      step3: "3. Direct Prompt text & revisions",
-      step4: "4. Core Outcome: Snapshot & Final deliverable",
-      clipboardSuccess: "Image parsed from clipboard buffer!",
-      errorEmptyTitle: "Please enter a title for the prompt template!",
-      errorEmptyPrompt: "Please enter the core prompt text content!",
-      clearAllRefs: "Clear all refs",
+      clipboardSuccess: "Image parsed from clipboard!",
+      errorEmptyTitle: "Please enter a title for the prompt!",
+      errorEmptyPrompt: "Please enter the main prompt content!",
+      clearAllRefs: "Clear all",
       pasteClipboardBtn: "Paste clipboard",
-      chatBubblePlaceholderLabel: "Message contents...",
+      fullScreen: "Full Screen",
+      tokens: "Tokens",
+      importFile: "Import file (DOCX, PDF, TXT, MD, JSON)",
+      addRef: "Add",
+      changeResult: "Change photo",
+      copied: "Copied!",
+      copy: "Copy",
+      edit: "Edit",
+      saveEdit: "Done",
+      setAsMainResult: "Set as main result",
+      jsonSectionTitle: "JSON PROMPT CONVERTER & STRUCTURE",
+      convertToJSON: "Convert to JSON",
+      copyJSON: "Copy JSON",
+      applyJSON: "Apply to Prompt",
+      jsonPlaceholder: "JSON representation of prompt will appear here. You can edit it manually...",
+      validJson: "Valid JSON",
+      invalidJson: "Invalid JSON Syntax",
+      activeIterationInfo: "Active Iteration",
     }
   }[lang];
 
-  // Base64 Form States
+  // Base Form State
   const [formData, setFormData] = useState<Partial<Prompt>>({
     title: '',
     description: '',
@@ -152,7 +179,7 @@ export function PromptModal({
     finalResult: '',
     intermediateResults: '',
     sourceFiles: '',
-    imageUrl: '', // legacy
+    imageUrl: '',
     references: [],
     chatMessages: [],
     resultImage: '',
@@ -161,416 +188,157 @@ export function PromptModal({
     versions: []
   });
 
-  const [activeTab, setActiveTab] = useState<'main' | 'chat' | 'results'>('main');
-  const [chatShareUrl, setChatShareUrl] = useState('');
-  const [isParsingUrl, setIsParsingUrl] = useState(false);
-  const [isParsingAi, setIsParsingAi] = useState(false);
-  const [rawHtmlToParse, setRawHtmlToParse] = useState('');
-  const [chatHeight, setChatHeight] = useState<'small' | 'medium' | 'large' | 'auto'>('large');
-
   const [tagInput, setTagInput] = useState('');
-  const [newVersionLabel, setNewVersionLabel] = useState('');
-  const [versionSuccessMsg, setVersionSuccessMsg] = useState('');
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
+  const [activeIterationId, setActiveIterationId] = useState<string | null>(null);
 
-  // Chat message single draft input state
+  // JSON Prompt state
+  const [promptJsonText, setPromptJsonText] = useState<string>('');
+  const [isJsonValid, setIsJsonValid] = useState<boolean | null>(null);
+
+  // Full Screen Expanders
+  const [isChatFullScreen, setIsChatFullScreen] = useState(false);
+  const [isResultFullScreen, setIsResultFullScreen] = useState(false);
+
+  // Zoom & Loupe Magnifier state for Full Screen Result Viewer
+  const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [zoomPan, setZoomPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDraggingZoom, setIsDraggingZoom] = useState<boolean>(false);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isLoupeMode, setIsLoupeMode] = useState<boolean>(false);
+  const [loupePos, setLoupePos] = useState<{ x: number; y: number; px: number; py: number }>({ x: 0, y: 0, px: 50, py: 50 });
+  const fullScreenImageContainerRef = useRef<HTMLDivElement>(null);
+
+  // Reset zoom state when closing full screen
+  useEffect(() => {
+    if (!isResultFullScreen) {
+      setZoomLevel(1);
+      setZoomPan({ x: 0, y: 0 });
+      setIsLoupeMode(false);
+      setIsDraggingZoom(false);
+    }
+  }, [isResultFullScreen]);
+
+  const handleZoomIn = () => {
+    setZoomLevel(prev => Math.min(5, Number((prev + 0.25).toFixed(2))));
+  };
+
+  const handleZoomOut = () => {
+    setZoomLevel(prev => Math.max(0.5, Number((prev - 0.25).toFixed(2))));
+  };
+
+  const handleResetZoom = () => {
+    setZoomLevel(1);
+    setZoomPan({ x: 0, y: 0 });
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent) => {
+    e.stopPropagation();
+    if (e.deltaY < 0) {
+      setZoomLevel(prev => Math.min(5, Number((prev + 0.15).toFixed(2))));
+    } else {
+      setZoomLevel(prev => Math.max(0.5, Number((prev - 0.15).toFixed(2))));
+    }
+  };
+
+  const handleMouseDownPan = (e: React.MouseEvent) => {
+    if (isLoupeMode) return;
+    setIsDraggingZoom(true);
+    setDragStart({ x: e.clientX - zoomPan.x, y: e.clientY - zoomPan.y });
+  };
+
+  const handleMouseMovePan = (e: React.MouseEvent) => {
+    if (fullScreenImageContainerRef.current) {
+      const rect = fullScreenImageContainerRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const px = Math.max(0, Math.min(100, (x / rect.width) * 100));
+      const py = Math.max(0, Math.min(100, (y / rect.height) * 100));
+      setLoupePos({ x, y, px, py });
+    }
+
+    if (isDraggingZoom && !isLoupeMode) {
+      setZoomPan({
+        x: e.clientX - dragStart.x,
+        y: e.clientY - dragStart.y
+      });
+    }
+  };
+
+  const handleMouseUpPan = () => {
+    setIsDraggingZoom(false);
+  };
+
+  const handleDoubleClickZoom = () => {
+    if (zoomLevel === 1) {
+      setZoomLevel(2);
+    } else {
+      setZoomLevel(1);
+      setZoomPan({ x: 0, y: 0 });
+    }
+  };
+
+  // Chat input draft state
   const [draftMessageText, setDraftMessageText] = useState('');
   const [draftMessageSender, setDraftMessageSender] = useState<'user' | 'ai'>('user');
   const [draftMessageImage, setDraftMessageImage] = useState<string>('');
-
-  // Big Text pasting importer box for chats
   const [pastedRawLog, setPastedRawLog] = useState('');
+  const [showChatImportBox, setShowChatImportBox] = useState(false);
 
-  // DOM HTML Parser fallback
-  const parseFromRawHTML = (rawHtml: string) => {
-    if (!rawHtml.trim()) return;
+  // Chat message inline edit state
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingChatText, setEditingChatText] = useState('');
+  const [editingChatSender, setEditingChatSender] = useState<'user' | 'ai'>('user');
 
-    try {
-      const parsedBubbles: ChatMessage[] = [];
-
-      // 1. ChatGPT NEXT_DATA JSON Block Extraction
-      const nextDataMatch = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(rawHtml);
-      if (nextDataMatch) {
-        try {
-          const nextData = JSON.parse(nextDataMatch[1]);
-          const serverResponse = nextData.props?.pageProps?.serverResponse || nextData.props?.pageProps?.sharedConversationState;
-          const messagesMap = serverResponse?.mapping || serverResponse?.conversationState?.mapping;
-          if (messagesMap) {
-            const nodes = Object.values(messagesMap) as any[];
-            const sortedNodes = nodes
-              .filter(node => node.message && node.message.content && node.message.content.parts)
-              .sort((a, b) => (a.message.create_time || 0) - (b.message.create_time || 0));
-
-            for (const node of sortedNodes) {
-              const role = node.message.author?.role;
-              const parts = node.message.content?.parts;
-              if ((role === "user" || role === "assistant" || role === "system") && parts && typeof parts[0] === "string" && parts[0].trim()) {
-                parsedBubbles.push({
-                  id: safeUUID(),
-                  sender: role === "user" ? "user" : "ai",
-                  text: parts[0].trim()
-                });
-              }
-            }
-          }
-        } catch (e) {
-          console.warn("NEXT_DATA parse block skipped or failed", e);
-        }
-      }
-
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(rawHtml, 'text/html');
-
-      // 2. Gemini Query/Response selector parsing
-      if (parsedBubbles.length === 0) {
-        const queries = doc.querySelectorAll('.query-content, .query-text, user-query');
-        const responses = doc.querySelectorAll('message-content, .model-response-content, .response-text, .p-message-content');
-        if (queries.length > 0 || responses.length > 0) {
-          const len = Math.max(queries.length, responses.length);
-          for (let i = 0; i < len; i++) {
-            if (queries[i]) {
-              const txt = queries[i].textContent?.trim();
-              if (txt) {
-                parsedBubbles.push({
-                  id: safeUUID(),
-                  sender: 'user',
-                  text: txt
-                });
-              }
-            }
-            if (responses[i]) {
-              const txt = responses[i].textContent?.trim();
-              if (txt) {
-                parsedBubbles.push({
-                  id: safeUUID(),
-                  sender: 'ai',
-                  text: txt
-                });
-              }
-            }
-          }
-        }
-      }
-
-      // 3. ChatGPT & Claude Custom data-message-author-role selectors
-      if (parsedBubbles.length === 0) {
-        const messageBlocks = doc.querySelectorAll('[data-message-author-role], [data-testid="user-message"], [data-testid="claude-message"]');
-        messageBlocks.forEach(el => {
-          const role = el.getAttribute('data-message-author-role') || (el.getAttribute('data-testid') || '').replace('-message', '');
-          const text = el.textContent?.trim();
-          if (text) {
-            if (role === 'user' || role === 'human') {
-              parsedBubbles.push({
-                id: safeUUID(),
-                sender: 'user',
-                text
-              });
-            } else if (role === 'assistant' || role === 'system' || role === 'claude' || role === 'ai') {
-              parsedBubbles.push({
-                id: safeUUID(),
-                sender: 'ai',
-                text
-              });
-            }
-          }
-        });
-      }
-
-      // 4. Consecutive Markdown elements with custom classes
-      if (parsedBubbles.length === 0) {
-        const items = doc.querySelectorAll('.markdown, .message-content, .whitespace-pre-wrap');
-        items.forEach((el, index) => {
-          const txt = el.textContent?.trim();
-          if (txt && txt.length > 4) {
-            parsedBubbles.push({
-              id: safeUUID(),
-              sender: index % 2 === 0 ? 'user' : 'ai',
-              text: txt
-            });
-          }
-        });
-      }
-
-      // 5. Line-by-line innerText parsing fallback (The absolute safety net)
-      if (parsedBubbles.length === 0) {
-        let text = doc.body?.innerText || doc.body?.textContent || doc.documentElement?.textContent || "";
-        if (!text.trim() || text.trim() === rawHtml.trim()) {
-          // If body is empty or unaltered rawHtml, manually strip tags to avoid raw HTML printouts
-          text = rawHtml.replace(/<[^>]*>/g, " ");
-        }
-
-        if (text && text.trim()) {
-          const lines = text.split('\n');
-          let currentSender: 'user' | 'ai' = 'user';
-          let currentAccumulated = '';
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line) continue;
-
-            const lower = line.toLowerCase();
-            const lowerNoPunct = line.replace(/[:：\s]/g, '').toLowerCase();
-
-            const isUserPrefix = /^(user|я|пользователь|engineer|me|you|вы):/i.test(line);
-            const isUserSolo = ['user', 'я', 'вы', 'me', 'you', 'human', 'пользователь'].includes(lowerNoPunct);
-            
-            const isAiPrefix = /^(gemini|gpt|chatgpt|claude|ии|ai|bot|deepseek|assistant):/i.test(line);
-            const isAiSolo = ['gemini', 'gpt', 'chatgpt', 'claude', 'ии', 'ai', 'bot', 'deepseek', 'assistant', 'model'].includes(lowerNoPunct);
-
-            if (isUserPrefix || isUserSolo) {
-              if (currentAccumulated.trim()) {
-                parsedBubbles.push({
-                  id: safeUUID(),
-                  sender: currentSender,
-                  text: currentAccumulated.trim()
-                });
-              }
-              currentSender = 'user';
-              currentAccumulated = isUserPrefix ? line.replace(/^(user|я|пользователь|engineer|me|you|вы):/i, '') : '';
-            } 
-            else if (isAiPrefix || isAiSolo) {
-              if (currentAccumulated.trim()) {
-                parsedBubbles.push({
-                  id: safeUUID(),
-                  sender: currentSender,
-                  text: currentAccumulated.trim()
-                });
-              }
-              currentSender = 'ai';
-              currentAccumulated = isAiPrefix ? line.replace(/^(gemini|gpt|chatgpt|claude|ии|ai|bot|deepseek|assistant):/i, '') : '';
-            } 
-            else {
-              if (rawLine.trim().length > 0) {
-                currentAccumulated += (currentAccumulated ? '\n' : '') + rawLine;
-              }
-            }
-          }
-
-          if (currentAccumulated.trim()) {
-            parsedBubbles.push({
-              id: safeUUID(),
-              sender: currentSender,
-              text: currentAccumulated.trim()
-            });
-          }
-        }
-      }
-
-      if (parsedBubbles.length > 0) {
-        // Strip tags from bubbles text just in case any trailing tags got captured
-        const cleanBubbles = parsedBubbles.map(b => ({
-          ...b,
-          text: b.text.replace(/<[^>]*>/g, '').trim()
-        })).filter(b => b.text.length > 0);
-
-        if (cleanBubbles.length > 0) {
-          setFormData(prev => ({
-            ...prev,
-            chatMessages: [...(prev.chatMessages || []), ...cleanBubbles]
-          }));
-          setRawHtmlToParse('');
-          
-          if (cleanBubbles.length === 1) {
-            safeAlert(lang === 'ru'
-              ? "Локальный парсер извлёк 1 большую текстовую запись. Для точного автоматического разбиения на реплики попробуйте новый инструмент 'Умный ИИ-разбор'!"
-              : "Local parser extracted 1 large text block. For precise conversational turn-by-turn splitting, try 'AI Smart Extract'!"
-            );
-          } else {
-            safeAlert(lang === 'ru' 
-              ? `Успешно извлечено ${cleanBubbles.length} реплик диалога из предоставленного кода!` 
-              : `Successfully retrieved ${cleanBubbles.length} bubbles from HTML source!`
-            );
-          }
-        } else {
-          throw new Error("Filtered bubbles empty");
-        }
-      } else {
-        safeAlert(lang === 'ru'
-          ? "Не удалось автоматически разделить переписку на реплики локальным методом. Пожалуйста, воспользуйтесь новым инструментом 'Умный ИИ-разбор' или скопируйте переписку как текст."
-          : "Could not automatically separate dialogue columns locally. Please use our 'AI Smart Extract' or copy chat logs as plain text."
-        );
-      }
-    } catch (err: any) {
-      console.error(err);
-      safeAlert(lang === 'ru'
-        ? "Не удалось локально извлечь диалог. Пожалуйста, используйте кнопку 'Умный ИИ-разбор'!"
-        : "Failed to parse conversation locally. Please try 'AI Smart Extract' instead!"
-      );
-    }
-  };
-
-  // Chat message JSON import mechanism
-  const handleChatJsonImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const parsed = JSON.parse(event.target?.result as string);
-        if (Array.isArray(parsed)) {
-          const formatted: ChatMessage[] = parsed.map(msg => ({
-            id: msg.id || safeUUID(),
-            sender: msg.sender === 'ai' ? 'ai' : 'user',
-            text: msg.text || '',
-            image: msg.image
-          }));
-          setFormData(prev => ({
-            ...prev,
-            chatMessages: [...(prev.chatMessages || []), ...formatted]
-          }));
-          safeAlert(lang === 'ru' ? `Импортировано сообщений: ${formatted.length}` : `Imported ${formatted.length} messages!`);
-        } else {
-          safeAlert('Invalid format. Must be a JSON array of messages.');
-        }
-      } catch (err) {
-        safeAlert('Failed to parse JSON file.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // Fetch from Express Parser api
-  const handleParseSharedLink = async () => {
-    if (!chatShareUrl.trim()) return;
-    setIsParsingUrl(true);
-    try {
-      const res = await fetch("/api/parse-shared-chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: chatShareUrl.trim() })
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      if (data.messages && Array.isArray(data.messages)) {
-        if (data.messages.length > 0) {
-          const mapped: ChatMessage[] = data.messages.map((m: any) => ({
-            id: safeUUID(),
-            sender: m.sender || 'user',
-            text: m.text || ''
-          }));
-          setFormData(prev => ({
-            ...prev,
-            chatMessages: [...(prev.chatMessages || []), ...mapped]
-          }));
-          setChatShareUrl('');
-          safeAlert(lang === 'ru' ? `Успешно загружено ${mapped.length} сообщений!` : `Loaded ${mapped.length} conversation messages!`);
-        } else {
-          safeAlert(lang === 'ru' ? "Не удалось вытащить сообщения. Пожалуйста, попробуйте 'Парсер HTML' или обычный копипаст." : "No messages found. Try manual HTML pasting or text logs copier.");
-        }
-      } else {
-        throw new Error("Missing array response");
-      }
-    } catch (err: any) {
-      console.error(err);
-      safeAlert(lang === 'ru' 
-        ? `Не удалось прочесть ссылку напрямую: ${err.message}. Защита Cloudflare или CORS могут блокировать запросы. Используйте парсинг исходного кода HTML (Ctrl+U) ниже!`
-        : `Network load failed: ${err.message}. Please use HTML source copypaste instead!`
-      );
-    } finally {
-      setIsParsingUrl(false);
-    }
-  };
-
-  // Safe Server-Side Parse using Gemini AI
-  const handleParseDialogueAi = async () => {
-    if (!rawHtmlToParse.trim()) return;
-    setIsParsingAi(true);
-    try {
-      const res = await fetch("/api/parse-dialogue-ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ htmlOrText: rawHtmlToParse.trim() })
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      if (data.messages && Array.isArray(data.messages)) {
-        if (data.messages.length > 0) {
-          const mapped: ChatMessage[] = data.messages.map((m: any) => ({
-            id: safeUUID(),
-            sender: m.sender === 'ai' ? 'ai' : 'user',
-            text: m.text || ''
-          }));
-          setFormData(prev => ({
-            ...prev,
-            chatMessages: [...(prev.chatMessages || []), ...mapped]
-          }));
-          setRawHtmlToParse('');
-          safeAlert(lang === 'ru' 
-            ? `Успешно загружено и структурировано ${mapped.length} реплик диалога!` 
-            : `Successfully parsed and synced ${mapped.length} dialogue turns!`
-          );
-        } else {
-          safeAlert(lang === 'ru' ? "ИИ не нашел структурированного диалога в этих данных." : "AI could not recognize dialog turns in this content.");
-        }
-      } else {
-        throw new Error("Missing messages field");
-      }
-    } catch (err: any) {
-      console.error(err);
-      safeAlert(lang === 'ru'
-        ? `Не удалось выполнить ИИ-парсинг: ${err.message}. Убедитесь, что GEMINI_API_KEY настроен в Settings -> Secrets!`
-        : `AI extraction failed: ${err.message}. Ensure your GEMINI_API_KEY is configured in Settings -> Secrets!`
-      );
-    } finally {
-      setIsParsingAi(false);
-    }
-  };
-
-  // Export dialogues helper
-  const handleExportChat = (format: 'json' | 'md') => {
-    const list = formData.chatMessages || [];
-    if (list.length === 0) return;
-
-    let payload = '';
-    let mime = 'text/plain';
-    let ext = 'txt';
-
-    if (format === 'json') {
-      payload = JSON.stringify(list, null, 2);
-      mime = 'application/json';
-      ext = 'json';
-    } else {
-      payload = list.map(m => {
-        const senderLabel = m.sender === 'user' ? 'USER' : 'AI / GEMINI';
-        let body = `### [${senderLabel}]\n${m.text}\n`;
-        if (m.image) {
-          body += `\n*(Embedded Screen Attached)*\n`;
-        }
-        return body;
-      }).join('\n---\n\n');
-      mime = 'text/markdown';
-      ext = 'md';
-    }
-
-    const blob = new Blob([payload], { type: mime });
-    const u = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = u;
-    a.download = `PromptVault_Chat_Deliverable.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
-
+  // File input refs
   const refFilePickerRef = useRef<HTMLInputElement>(null);
   const resultFilePickerRef = useRef<HTMLInputElement>(null);
+  const iterationImagePickerRef = useRef<HTMLInputElement>(null);
+  const chatFilePickerRef = useRef<HTMLInputElement>(null);
   const chatBubbleFilePickerRef = useRef<HTMLInputElement>(null);
+
+  // Target iteration for photo upload
+  const targetIterationIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       if (promptToEdit) {
+        const rawVers = promptToEdit.versions || [];
+        const vers = rawVers.map((v, idx) => ({
+          ...v,
+          references: v.references || (idx === 0 ? promptToEdit.references || [] : [])
+        }));
+
+        const initialActiveId = vers.length > 0 ? vers[0].id : null;
+        const initialRefs = vers.length > 0 ? (vers[0].references || []) : (promptToEdit.references || []);
+        
         setFormData({
           ...promptToEdit,
-          versions: promptToEdit.versions || [],
-          references: promptToEdit.references || [],
+          versions: vers,
+          references: initialRefs,
           chatMessages: promptToEdit.chatMessages || []
         });
+
+        if (vers.length > 0) {
+          setActiveIterationId(initialActiveId);
+          setPromptJsonText(vers[0].promptJson || '');
+        } else {
+          setActiveIterationId(null);
+          setPromptJsonText('');
+        }
       } else {
+        const defaultVerId = safeUUID();
+        const defaultVersions: PromptVersion[] = [
+          {
+            id: defaultVerId,
+            versionLabel: 'V1.0',
+            content: '',
+            description: '',
+            references: [],
+            updatedAt: Date.now()
+          }
+        ];
         setFormData({
           title: '',
           description: '',
@@ -587,18 +355,35 @@ export function PromptModal({
           resultImage: '',
           isFavorite: false,
           isArchived: false,
-          versions: []
+          versions: defaultVersions
         });
+        setActiveIterationId(defaultVerId);
+        setPromptJsonText('');
       }
+      
       setTagInput('');
-      setNewVersionLabel('');
-      setVersionSuccessMsg('');
       setDraftMessageText('');
       setDraftMessageSender('user');
       setDraftMessageImage('');
       setPastedRawLog('');
+      setShowChatImportBox(false);
+      setEditingChatId(null);
+      setIsChatFullScreen(false);
+      setIsResultFullScreen(false);
+      setIsJsonValid(null);
     }
   }, [isOpen, promptToEdit, collections, models]);
+
+  // Handle Escape key for full screen result preview
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isResultFullScreen) {
+        setIsResultFullScreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isResultFullScreen]);
 
   if (!isOpen) return null;
 
@@ -625,8 +410,304 @@ export function PromptModal({
     }
   };
 
-  // CLIPBOARD PASTE CAPTURING ENGINE ('Ctrl+V')
-  const handlePasteCapture = (e: React.ClipboardEvent, target: 'result' | 'reference' | 'chat_draft') => {
+  // ==================== PER-ITERATION PROMPT MANAGEMENT ====================
+  // Synchronize active references into active iteration in versions array
+  const updateActiveReferences = (newRefs: PromptReference[]) => {
+    setFormData(prev => {
+      const vers = prev.versions || [];
+      const updatedVersions = vers.map(v => 
+        v.id === activeIterationId 
+          ? { ...v, references: newRefs, updatedAt: Date.now() } 
+          : v
+      );
+      return {
+        ...prev,
+        references: newRefs,
+        versions: updatedVersions
+      };
+    });
+  };
+
+  // Synchronize prompt text changes into the active iteration object in versions array
+  const handlePromptContentChange = (newText: string) => {
+    setFormData(prev => {
+      const vers = prev.versions || [];
+      const updatedVersions = vers.map(v => 
+        v.id === activeIterationId 
+          ? { ...v, content: newText, updatedAt: Date.now() } 
+          : v
+      );
+      return {
+        ...prev,
+        promptContent: newText,
+        versions: updatedVersions
+      };
+    });
+  };
+
+  // Synchronize description / methodology changes into the active iteration object
+  const handleDescriptionChange = (newDesc: string) => {
+    setFormData(prev => {
+      const vers = prev.versions || [];
+      const updatedVersions = vers.map(v => 
+        v.id === activeIterationId 
+          ? { ...v, description: newDesc, updatedAt: Date.now() } 
+          : v
+      );
+      return {
+        ...prev,
+        description: newDesc,
+        versions: updatedVersions
+      };
+    });
+  };
+
+  // Switch Active Iteration - Saves current state and loads target iteration prompt, references & image!
+  const handleSwitchIteration = (targetVerId: string) => {
+    const vers = formData.versions || [];
+    const targetVer = vers.find(v => v.id === targetVerId);
+    if (!targetVer) return;
+
+    // Save active state into current active version before switching
+    const savedVersions = vers.map(v => {
+      if (v.id === activeIterationId) {
+        return {
+          ...v,
+          content: formData.promptContent || '',
+          description: formData.description || '',
+          promptJson: promptJsonText || '',
+          references: formData.references || [],
+          updatedAt: Date.now()
+        };
+      }
+      return v;
+    });
+
+    setActiveIterationId(targetVerId);
+    
+    // Load target iteration's prompt content, description, json, image, and references
+    const newContent = targetVer.content ?? '';
+    const newDesc = targetVer.description ?? formData.description ?? '';
+    const newJson = targetVer.promptJson ?? '';
+    const newRefs = targetVer.references ?? [];
+
+    setFormData(prev => ({
+      ...prev,
+      promptContent: newContent,
+      description: newDesc,
+      references: newRefs,
+      resultImage: targetVer.image || prev.resultImage,
+      versions: savedVersions
+    }));
+
+    setPromptJsonText(newJson);
+    if (newJson) {
+      try {
+        JSON.parse(newJson);
+        setIsJsonValid(true);
+      } catch {
+        setIsJsonValid(false);
+      }
+    } else {
+      setIsJsonValid(null);
+    }
+  };
+
+  // Create a brand new iteration version
+  const handleAddNewIteration = (base64Img?: string) => {
+    const existingVers = formData.versions || [];
+    const newNum = existingVers.length + 1;
+    const newLabel = `V1.${newNum}`;
+    const newVerId = safeUUID();
+    const currentRefs = formData.references || [];
+
+    const newVer: PromptVersion = {
+      id: newVerId,
+      versionLabel: newLabel,
+      content: formData.promptContent || '',
+      description: formData.description || '',
+      promptJson: promptJsonText || '',
+      image: base64Img || '',
+      references: currentRefs,
+      updatedAt: Date.now()
+    };
+
+    setFormData(prev => ({
+      ...prev,
+      versions: [newVer, ...existingVers],
+      resultImage: base64Img || prev.resultImage,
+      references: currentRefs
+    }));
+
+    setActiveIterationId(newVerId);
+  };
+
+  const handleDeleteIteration = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const remaining = (formData.versions || []).filter(v => v.id !== id);
+    setFormData(prev => ({
+      ...prev,
+      versions: remaining
+    }));
+
+    if (activeIterationId === id) {
+      if (remaining.length > 0) {
+        handleSwitchIteration(remaining[0].id);
+      } else {
+        setActiveIterationId(null);
+        setFormData(prev => ({ ...prev, promptContent: '' }));
+      }
+    }
+  };
+
+  const handleUpdateIterationLabel = (id: string, newLabel: string) => {
+    setFormData(prev => ({
+      ...prev,
+      versions: (prev.versions || []).map(v => 
+        v.id === id ? { ...v, versionLabel: newLabel } : v
+      )
+    }));
+  };
+
+  const handleSetIterationAsMainResult = (ver: PromptVersion, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (ver.image) {
+      setFormData(prev => ({ ...prev, resultImage: ver.image }));
+      safeAlert(lang === 'ru' ? `Установлен результат итерации: ${ver.versionLabel}` : `Set as main result: ${ver.versionLabel}`);
+    }
+  };
+
+  // Select photo file for an iteration
+  const handleSelectIterationFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      if (targetIterationIdRef.current) {
+        setFormData(prev => ({
+          ...prev,
+          versions: (prev.versions || []).map(v => 
+            v.id === targetIterationIdRef.current ? { ...v, image: base64 } : v
+          ),
+          resultImage: prev.resultImage || base64
+        }));
+      } else {
+        handleAddNewIteration(base64);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  // ==================== JSON CONVERTER & EDITOR ENGINE ====================
+  // Pure prompt text JSON converter - exports ONLY prompt text and extracted variables without library metadata
+  const handleConvertToJSON = () => {
+    const content = formData.promptContent || '';
+    
+    // Check if current prompt text is already valid JSON
+    try {
+      const parsed = JSON.parse(content);
+      const pretty = JSON.stringify(parsed, null, 2);
+      setPromptJsonText(pretty);
+      setIsJsonValid(true);
+      updateActiveIterationJson(pretty);
+      return;
+    } catch {
+      // Prompt is plain text -> convert to pure prompt JSON structure
+    }
+
+    // Extract variables {{variable}} from prompt text
+    const varMatches = content.match(/\{\{([^}]+)\}\}/g) || [];
+    const variablesObj: Record<string, string> = {};
+    varMatches.forEach(match => {
+      const cleanVar = match.replace(/[{}]/g, '').trim();
+      if (cleanVar) {
+        variablesObj[cleanVar] = "";
+      }
+    });
+
+    const jsonStructure = Object.keys(variablesObj).length > 0
+      ? {
+          prompt: content,
+          variables: variablesObj
+        }
+      : {
+          prompt: content
+        };
+
+    const formattedJson = JSON.stringify(jsonStructure, null, 2);
+    setPromptJsonText(formattedJson);
+    setIsJsonValid(true);
+    updateActiveIterationJson(formattedJson);
+  };
+
+  const handleJsonInputChange = (val: string) => {
+    setPromptJsonText(val);
+    if (!val.trim()) {
+      setIsJsonValid(null);
+      updateActiveIterationJson('');
+      return;
+    }
+    try {
+      JSON.parse(val);
+      setIsJsonValid(true);
+      updateActiveIterationJson(val);
+    } catch {
+      setIsJsonValid(false);
+    }
+  };
+
+  const updateActiveIterationJson = (jsonStr: string) => {
+    if (!activeIterationId) return;
+    setFormData(prev => ({
+      ...prev,
+      versions: (prev.versions || []).map(v => 
+        v.id === activeIterationId ? { ...v, promptJson: jsonStr } : v
+      )
+    }));
+  };
+
+  const handleCopyJSON = () => {
+    if (!promptJsonText) return;
+    navigator.clipboard.writeText(promptJsonText);
+    setCopiedJson(true);
+    setTimeout(() => setCopiedJson(false), 2000);
+  };
+
+  const handleApplyJSONToPrompt = () => {
+    if (!promptJsonText) return;
+    try {
+      const parsed = JSON.parse(promptJsonText);
+      let textToApply = '';
+      if (typeof parsed === 'string') {
+        textToApply = parsed;
+      } else if (parsed.prompt && typeof parsed.prompt === 'string') {
+        textToApply = parsed.prompt;
+      } else if (parsed.system_instruction && typeof parsed.system_instruction === 'string') {
+        textToApply = parsed.system_instruction;
+      } else {
+        textToApply = JSON.stringify(parsed, null, 2);
+      }
+
+      handlePromptContentChange(textToApply);
+      safeAlert(lang === 'ru' ? "Текст из JSON применён к основному промпту!" : "Prompt updated from JSON!");
+    } catch {
+      safeAlert(lang === 'ru' ? "Сначала исправьте ошибки в синтаксисе JSON!" : "Invalid JSON syntax.");
+    }
+  };
+
+  // COPY PROMPT TEXT
+  const handleCopyPromptText = () => {
+    if (!formData.promptContent) return;
+    navigator.clipboard.writeText(formData.promptContent);
+    setCopiedPrompt(true);
+    setTimeout(() => setCopiedPrompt(false), 2000);
+  };
+
+  // CLIPBOARD PASTE CAPTURING ('Ctrl+V')
+  const handlePasteCapture = (e: React.ClipboardEvent, target: 'result' | 'reference' | 'chat_draft' | 'iteration') => {
     const items = e.clipboardData?.items;
     if (!items) return;
 
@@ -642,17 +723,16 @@ export function PromptModal({
               setFormData(prev => ({ ...prev, resultImage: base64 }));
             } else if (target === 'chat_draft') {
               setDraftMessageImage(base64);
+            } else if (target === 'iteration') {
+              handleAddNewIteration(base64);
             } else {
               const newRef: PromptReference = {
                 id: safeUUID(),
-                name: `Pasted_Ref_${Date.now()}_${i + 1}.png`,
+                name: `Ref_${Date.now()}_${i + 1}.png`,
                 base64: base64,
                 size: `${(file.size / 1024).toFixed(1)} KB`
               };
-              setFormData(prev => ({
-                ...prev,
-                references: [...(prev.references || []), newRef]
-              }));
+              updateActiveReferences([...(formData.references || []), newRef]);
             }
           };
           reader.readAsDataURL(file);
@@ -661,12 +741,12 @@ export function PromptModal({
     }
   };
 
-  // DRAG & DROP MULTI-FILE ATTACH ENGINE
+  // DRAG & DROP ATTACH ENGINE
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
   };
 
-  const handleDropCapture = (e: React.DragEvent, target: 'result' | 'reference') => {
+  const handleDropCapture = (e: React.DragEvent, target: 'result' | 'reference' | 'iteration') => {
     e.preventDefault();
     const files = e.dataTransfer?.files;
     if (files && files.length > 0) {
@@ -678,17 +758,16 @@ export function PromptModal({
             const base64 = event.target?.result as string;
             if (target === 'result') {
               setFormData(prev => ({ ...prev, resultImage: base64 }));
+            } else if (target === 'iteration') {
+              handleAddNewIteration(base64);
             } else {
               const newRef: PromptReference = {
                 id: safeUUID(),
-                name: file.name || `Dropped_Ref_${Date.now()}.png`,
+                name: file.name || `Ref_${Date.now()}.png`,
                 base64: base64,
                 size: `${(file.size / 1024).toFixed(1)} KB`
               };
-              setFormData(prev => ({
-                ...prev,
-                references: [...(prev.references || []), newRef]
-              }));
+              updateActiveReferences([...(formData.references || []), newRef]);
             }
           };
           reader.readAsDataURL(file);
@@ -697,7 +776,7 @@ export function PromptModal({
     }
   };
 
-  // FILE SELECT DIALOG READERS
+  // FILE SELECT DIALOG
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, target: 'result' | 'reference' | 'chat_draft') => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -715,14 +794,11 @@ export function PromptModal({
           } else {
             const newRef: PromptReference = {
               id: safeUUID(),
-              name: file.name || `File_Ref_${Date.now()}.png`,
+              name: file.name || `Ref_${Date.now()}.png`,
               base64: base64,
               size: `${(file.size / 1024).toFixed(1)} KB`
             };
-            setFormData(prev => ({
-              ...prev,
-              references: [...(prev.references || []), newRef]
-            }));
+            updateActiveReferences([...(formData.references || []), newRef]);
           }
         };
         reader.readAsDataURL(file);
@@ -730,8 +806,8 @@ export function PromptModal({
     }
   };
 
-  // DIRECT CLIPBOARD API BUTTON (Attempts browser API copy paste)
-  const parseFromSystemClipboard = async (target: 'result' | 'reference' | 'chat_draft') => {
+  // SYSTEM CLIPBOARD API
+  const parseFromSystemClipboard = async (target: 'result' | 'reference' | 'chat_draft' | 'iteration') => {
     try {
       const clipboardItems = await navigator.clipboard.read();
       for (const item of clipboardItems) {
@@ -745,6 +821,8 @@ export function PromptModal({
                 setFormData(prev => ({ ...prev, resultImage: base64 }));
               } else if (target === 'chat_draft') {
                 setDraftMessageImage(base64);
+              } else if (target === 'iteration') {
+                handleAddNewIteration(base64);
               } else {
                 const newRef: PromptReference = {
                   id: safeUUID(),
@@ -752,10 +830,7 @@ export function PromptModal({
                   base64: base64,
                   size: `${(blob.size / 1024).toFixed(1)} KB`
                 };
-                setFormData(prev => ({
-                  ...prev,
-                  references: [...(prev.references || []), newRef]
-                }));
+                updateActiveReferences([...(formData.references || []), newRef]);
               }
             };
             reader.readAsDataURL(blob);
@@ -764,61 +839,180 @@ export function PromptModal({
           }
         }
       }
-      safeAlert(lang === 'ru' ? "Буфер не содержит картинку." : "No image found in clipboard buffer.");
+      safeAlert(lang === 'ru' ? "Буфер обмена не содержит изображение." : "No image found in clipboard.");
     } catch (err) {
-      console.warn(err);
       safeAlert(lang === 'ru' 
-        ? "Ваш браузер требует Ctrl+V! Пожалуйста, выберите поле и нажмите Ctrl+V." 
-        : "Browser blocked clipboard API. Please highlight and press Ctrl+V directly."
+        ? "Пожалуйста, нажмите Ctrl+V для вставки из буфера!" 
+        : "Please press Ctrl+V directly to paste from clipboard!"
       );
     }
   };
 
-  // VERSION MANAGEMENT Snap
-  const handleSaveCurrentAsVersion = () => {
-    if (!formData.promptContent?.trim()) return;
-    
-    const label = newVersionLabel.trim() || `v${(formData.versions?.length || 0) + 1} (${new Date().toLocaleDateString()})`;
-    const newVer: PromptVersion = {
-      id: safeUUID(),
-      versionLabel: label,
-      content: formData.promptContent,
-      updatedAt: Date.now()
-    };
+  // ==================== CHAT DIALOGUE PARSER ====================
+  const parseRawDialogueText = (rawText: string): ChatMessage[] => {
+    if (!rawText.trim()) return [];
 
-    setFormData(prev => ({
-      ...prev,
-      versions: [newVer, ...(prev.versions || [])]
-    }));
+    const lines = rawText.split('\n');
+    const parsedBubbles: ChatMessage[] = [];
+    let currentSender: 'user' | 'ai' = 'user';
+    let currentText = '';
 
-    setNewVersionLabel('');
-    setVersionSuccessMsg(lang === 'ru' ? 'Текущий текст зафиксирован в истории версий!' : 'Current content snapshotted!');
-    setTimeout(() => setVersionSuccessMsg(''), 3000);
-  };
+    const userRegEx = /^(пользователь|user|human|пользователь\s*\d*|you|вы|я|prompt|запрос|q|client|клиент):/i;
+    const aiRegEx = /^(ии|ai|assistant|ассистент|chatgpt|gemini|claude|bot|ответ|a|gpt|deepseek):/i;
 
-  const handleRestoreVersion = (ver: PromptVersion) => {
-    if (safeConfirm(lang === 'ru' ? `Восстановить промпт из версии "${ver.versionLabel}"?` : `Restore prompt from "${ver.versionLabel}"?`)) {
-      setFormData(prev => ({ ...prev, promptContent: ver.content }));
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      if (userRegEx.test(trimmed)) {
+        if (currentText.trim()) {
+          parsedBubbles.push({ id: safeUUID(), sender: currentSender, text: currentText.trim() });
+        }
+        currentSender = 'user';
+        currentText = trimmed.replace(userRegEx, '').trim();
+      } else if (aiRegEx.test(trimmed)) {
+        if (currentText.trim()) {
+          parsedBubbles.push({ id: safeUUID(), sender: currentSender, text: currentText.trim() });
+        }
+        currentSender = 'ai';
+        currentText = trimmed.replace(aiRegEx, '').trim();
+      } else {
+        currentText += (currentText ? '\n' : '') + trimmed;
+      }
     }
+
+    if (currentText.trim()) {
+      parsedBubbles.push({ id: safeUUID(), sender: currentSender, text: currentText.trim() });
+    }
+
+    return parsedBubbles;
   };
 
-  const handleDeleteVersion = (id: string) => {
-    if (safeConfirm(lang === 'ru' ? "Удалить эту ревизию?" : "Remove this version?")) {
+  // DOCUMENT IMPORT (DOCX, PDF, TXT, MD, JSON)
+  const handleChatFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const fileName = file.name.toLowerCase();
+
+      if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
+        const arrayBuffer = await file.arrayBuffer();
+        const textResult = await mammoth.extractRawText({ arrayBuffer });
+        const text = textResult.value;
+
+        const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+        const html = htmlResult.value;
+
+        const imgMatches = html.match(/src="data:image\/[^;]+;base64,[^"]+"/g);
+        const extractedImages: string[] = [];
+        if (imgMatches) {
+          for (const match of imgMatches) {
+            const b64 = match.replace('src="', '').replace('"', '');
+            extractedImages.push(b64);
+          }
+        }
+
+        const parsedBubbles = parseRawDialogueText(text);
+
+        if (parsedBubbles.length > 0) {
+          if (extractedImages.length > 0) {
+            parsedBubbles[0].image = extractedImages[0];
+          }
+          setFormData(prev => ({
+            ...prev,
+            chatMessages: [...(prev.chatMessages || []), ...parsedBubbles]
+          }));
+          safeAlert(lang === 'ru' 
+            ? `Из документа Word (${file.name}) успешно импортировано ${parsedBubbles.length} реплик!` 
+            : `Imported ${parsedBubbles.length} turns from Word document (${file.name})!`
+          );
+        } else if (text.trim()) {
+          setFormData(prev => ({
+            ...prev,
+            chatMessages: [
+              ...(prev.chatMessages || []), 
+              { id: safeUUID(), sender: 'user', text: text.trim(), image: extractedImages[0] }
+            ]
+          }));
+          safeAlert(lang === 'ru' ? `Текст из файла ${file.name} добавлен в диалог!` : `Text from ${file.name} imported!`);
+        }
+        e.target.value = '';
+        return;
+      }
+
+      if (fileName.endsWith('.json')) {
+        const rawText = await file.text();
+        const parsed = JSON.parse(rawText);
+        if (Array.isArray(parsed)) {
+          const formatted: ChatMessage[] = parsed.map(msg => ({
+            id: msg.id || safeUUID(),
+            sender: msg.sender === 'ai' ? 'ai' : 'user',
+            text: msg.text || '',
+            image: msg.image
+          }));
+          setFormData(prev => ({
+            ...prev,
+            chatMessages: [...(prev.chatMessages || []), ...formatted]
+          }));
+          safeAlert(lang === 'ru' ? `Загружено сообщений: ${formatted.length}` : `Imported ${formatted.length} messages!`);
+          e.target.value = '';
+          return;
+        }
+      }
+
+      const text = await file.text();
+      const parsedBubbles = parseRawDialogueText(text);
+
+      if (parsedBubbles.length > 0) {
+        setFormData(prev => ({
+          ...prev,
+          chatMessages: [...(prev.chatMessages || []), ...parsedBubbles]
+        }));
+        safeAlert(lang === 'ru' ? `Импортировано ${parsedBubbles.length} реплик из ${file.name}` : `Imported ${parsedBubbles.length} dialogue turns from ${file.name}`);
+      } else {
+        setFormData(prev => ({
+          ...prev,
+          chatMessages: [...(prev.chatMessages || []), { id: safeUUID(), sender: 'user', text: text.trim() }]
+        }));
+        safeAlert(lang === 'ru' ? `Текст из файла ${file.name} добавлен в чат!` : `Text from ${file.name} added to chat!`);
+      }
+    } catch (err) {
+      console.error(err);
+      safeAlert(lang === 'ru' ? "Не удалось обработать файл." : "Failed to process file.");
+    }
+    e.target.value = '';
+  };
+
+  const handleParseRawTextLog = () => {
+    if (!pastedRawLog.trim()) return;
+    const parsedBubbles = parseRawDialogueText(pastedRawLog);
+
+    if (parsedBubbles.length > 0) {
       setFormData(prev => ({
         ...prev,
-        versions: prev.versions?.filter(v => v.id !== id) || []
+        chatMessages: [...(prev.chatMessages || []), ...parsedBubbles]
       }));
+      setPastedRawLog('');
+      setShowChatImportBox(false);
+      safeAlert(lang === 'ru' ? `Разобрано ${parsedBubbles.length} реплик диалога!` : `Parsed ${parsedBubbles.length} dialogue messages!`);
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        chatMessages: [...(prev.chatMessages || []), { id: safeUUID(), sender: 'user', text: pastedRawLog.trim() }]
+      }));
+      setPastedRawLog('');
+      setShowChatImportBox(false);
     }
   };
 
-  // HANDLERS FOR CHAT LOG INTERACTIVE ADDITION
   const handleAddChatBubble = () => {
     if (!draftMessageText.trim() && !draftMessageImage) return;
 
     const newMsg: ChatMessage = {
       id: safeUUID(),
       sender: draftMessageSender,
-      text: draftMessageText,
+      text: draftMessageText.trim(),
       image: draftMessageImage || undefined
     };
 
@@ -831,940 +1025,1108 @@ export function PromptModal({
     setDraftMessageImage('');
   };
 
-  const handleRemoveChatBubble = (msgId: string) => {
+  const handleClearChat = () => {
+    if (safeConfirm(t.confirmClearChat)) {
+      setFormData(prev => ({ ...prev, chatMessages: [] }));
+    }
+  };
+
+  const handleStartEditingChat = (msg: ChatMessage) => {
+    setEditingChatId(msg.id);
+    setEditingChatText(msg.text);
+    setEditingChatSender(msg.sender);
+  };
+
+  const handleSaveEditingChat = () => {
+    if (!editingChatId) return;
     setFormData(prev => ({
       ...prev,
-      chatMessages: prev.chatMessages?.filter(m => m.id !== msgId) || []
+      chatMessages: (prev.chatMessages || []).map(m => 
+        m.id === editingChatId ? { ...m, text: editingChatText, sender: editingChatSender } : m
+      )
+    }));
+    setEditingChatId(null);
+  };
+
+  const handleDeleteChatMessage = (id: string) => {
+    setFormData(prev => ({
+      ...prev,
+      chatMessages: (prev.chatMessages || []).filter(m => m.id !== id)
     }));
   };
 
-  // HANDLERS FOR THREAD SPLIT IMPORTER
-  const handleParseRawTextThread = () => {
-    if (!pastedRawLog.trim()) return;
-
-    const lines = pastedRawLog.split('\n');
-    const parsedBubbles: ChatMessage[] = [];
-    let currentSender: 'user' | 'ai' = 'user';
-    let currentAccumulated = '';
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      const lower = line.toLowerCase();
-
-      // Check user headings
-      if (
-        lower.startsWith('user:') || 
-        lower.startsWith('я:') || 
-        lower.startsWith('пользователь:') || 
-        lower.startsWith('engineer:') || 
-        lower.startsWith('me:')
-      ) {
-        if (currentAccumulated.trim()) {
-          parsedBubbles.push({
-            id: safeUUID(),
-            sender: currentSender,
-            text: currentAccumulated.trim()
-          });
-        }
-        currentSender = 'user';
-        currentAccumulated = line.replace(/^(user:|я:|пользователь:|engineer:|me:)/i, '');
-      } 
-      // Check bot headings
-      else if (
-        lower.startsWith('gemini:') || 
-        lower.startsWith('gpt:') || 
-        lower.startsWith('claude:') || 
-        lower.startsWith('ии:') || 
-        lower.startsWith('ai:') || 
-        lower.startsWith('bot:')
-      ) {
-        if (currentAccumulated.trim()) {
-          parsedBubbles.push({
-            id: safeUUID(),
-            sender: currentSender,
-            text: currentAccumulated.trim()
-          });
-        }
-        currentSender = 'ai';
-        currentAccumulated = line.replace(/^(gemini:|gpt:|claude:|ии:|ai:|bot:)/i, '');
-      } 
-      else {
-        currentAccumulated += '\n' + rawLine;
-      }
-    }
-
-    if (currentAccumulated.trim()) {
-      parsedBubbles.push({
-        id: safeUUID(),
-        sender: currentSender,
-        text: currentAccumulated.trim()
-      });
-    }
-
-    if (parsedBubbles.length > 0) {
-      setFormData(prev => ({
-        ...prev,
-        chatMessages: [...(prev.chatMessages || []), ...parsedBubbles]
-      }));
-      setPastedRawLog('');
-    } else {
-      // Treat paste as one big user bubble
-      const singleMsg: ChatMessage = {
-        id: safeUUID(),
-        sender: 'user',
-        text: pastedRawLog.trim()
-      };
-      setFormData(prev => ({
-        ...prev,
-        chatMessages: [...(prev.chatMessages || []), singleMsg]
-      }));
-      setPastedRawLog('');
-    }
-  };
-
-  // TAGS
+  // Tag Handlers
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && tagInput.trim()) {
       e.preventDefault();
-      const tClean = tagInput.trim();
-      if (!formData.tags?.includes(tClean)) {
-        setFormData(prev => ({ ...prev, tags: [...(prev.tags || []), tClean] }));
+      const val = tagInput.trim().toLowerCase();
+      if (!formData.tags?.includes(val)) {
+        setFormData(prev => ({ ...prev, tags: [...(prev.tags || []), val] }));
       }
       setTagInput('');
     }
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    setFormData(prev => ({ ...prev, tags: prev.tags?.filter(t => t !== tagToRemove) }));
-  };
-
-  const handleRemoveReference = (id: string) => {
     setFormData(prev => ({
       ...prev,
-      references: prev.references?.filter(r => r.id !== id) || []
+      tags: (prev.tags || []).filter(t => t !== tagToRemove)
     }));
   };
 
+  // Calculated Token Estimate
+  const estimatedTokens = Math.ceil((formData.promptContent?.length || 0) / 3.8);
+
+  const activeIterationObj = (formData.versions || []).find(v => v.id === activeIterationId);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 md:p-6 bg-[#07080d]/90 backdrop-blur-md animate-fade-in overflow-hidden">
+    <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
       
-      {/* Mega Full-Screen Grid Dashboard Window */}
-      <div className="bg-[#141625] border border-[#212437] rounded-xl w-full max-w-[96vw] md:max-w-7xl h-[94vh] flex flex-col shadow-2xl text-slate-100 overflow-hidden">
+      {/* Hidden File Selectors */}
+      <input type="file" ref={refFilePickerRef} onChange={(e) => handleFileSelect(e, 'reference')} accept="image/*" multiple className="hidden" />
+      <input type="file" ref={resultFilePickerRef} onChange={(e) => handleFileSelect(e, 'result')} accept="image/*" className="hidden" />
+      <input type="file" ref={iterationImagePickerRef} onChange={handleSelectIterationFile} accept="image/*" className="hidden" />
+      <input type="file" ref={chatFilePickerRef} onChange={handleChatFileUpload} accept=".docx,.doc,.pdf,.txt,.md,.json,.html" className="hidden" />
+      <input type="file" ref={chatBubbleFilePickerRef} onChange={(e) => handleFileSelect(e, 'chat_draft')} accept="image/*" className="hidden" />
+
+      {/* Main Studio Modal Window */}
+      <div className="bg-[#0d0f1a] border border-[#212437] rounded-2xl w-full max-w-[1550px] h-[94vh] flex flex-col overflow-hidden shadow-2xl shadow-indigo-950/40 text-slate-200 font-sans">
         
-        {/* UPPER STATUS BAR HEADER */}
-        <div className="px-6 py-4 bg-[#1b1e32]/80 border-b border-[#212437] flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
-          <div className="flex-1">
+        {/* TOP BAR / TITLE & META HEADER */}
+        <div className="bg-[#141625] px-5 py-3.5 border-b border-[#212437] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          
+          {/* Title Input */}
+          <div className="flex-1 min-w-[280px]">
             <input 
               type="text"
-              value={formData.title}
-              onChange={e => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-transparent border-b border-dashed border-slate-700 focus:border-indigo-500 text-lg font-bold text-white focus:outline-none placeholder-slate-500 pb-0.5"
+              value={formData.title || ''}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
               placeholder={t.titlePlaceholder}
+              className="w-full bg-[#0a0b12] text-white font-bold text-base sm:text-lg px-3.5 py-1.5 rounded-lg border border-[#212437] focus:outline-none focus:border-indigo-500 transition-colors placeholder:text-slate-500"
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <button 
+          {/* Classification selects & Tags */}
+          <div className="flex flex-wrap items-center gap-2">
+            
+            {/* Collection Select */}
+            <div className="flex items-center gap-1.5 bg-[#0a0b12] px-2.5 py-1 rounded-lg border border-[#212437]">
+              <FolderOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <select 
+                value={formData.collection || ''} 
+                onChange={(e) => setFormData(prev => ({ ...prev, collection: e.target.value }))}
+                className="bg-transparent text-xs font-medium text-slate-300 focus:outline-none cursor-pointer"
+              >
+                {collections.map(col => (
+                  <option key={col} value={col} className="bg-[#141625] text-white">{col}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* AI Model Select */}
+            <div className="flex items-center gap-1.5 bg-[#0a0b12] px-2.5 py-1 rounded-lg border border-[#212437]">
+              <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <select 
+                value={formData.model || ''} 
+                onChange={(e) => setFormData(prev => ({ ...prev, model: e.target.value }))}
+                className="bg-transparent text-xs font-medium text-slate-300 focus:outline-none cursor-pointer"
+              >
+                {models.map(mod => (
+                  <option key={mod} value={mod} className="bg-[#141625] text-white">{mod}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Favorite toggle */}
+            <button
               type="button"
-              onClick={() => setFormData({ ...formData, isFavorite: !formData.isFavorite })}
+              onClick={() => setFormData(prev => ({ ...prev, isFavorite: !prev.isFavorite }))}
               className={cn(
-                "p-2 rounded-lg border transition-all cursor-pointer",
+                "p-1.5 rounded-lg border transition-all cursor-pointer",
                 formData.isFavorite 
-                  ? "bg-yellow-500/10 text-yellow-500 border-yellow-500/30" 
-                  : "bg-[#0d0f1a] text-slate-400 border-[#212437] hover:text-white"
+                  ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/40" 
+                  : "bg-[#0a0b12] text-slate-400 border-[#212437] hover:text-white"
               )}
               title={t.favorite}
             >
-              <Star className={cn("w-4 h-4", formData.isFavorite && "fill-current")} />
+              <Star className="w-4 h-4 fill-current" />
             </button>
 
-            <button 
+            {/* Save Button */}
+            <button
               type="button"
               onClick={handleSave}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all shadow-md shadow-emerald-600/15 active:scale-95 cursor-pointer"
+              className="py-1.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-md shadow-indigo-600/30"
             >
-              <Save className="w-4 h-4" /> {t.save}
+              <Save className="w-3.5 h-3.5" />
+              <span>{t.save}</span>
             </button>
 
-            <button 
+            {/* Close Button */}
+            <button
               type="button"
-              onClick={onClose} 
-              className="p-2 bg-[#2d304a] hover:bg-[#34375b] rounded-lg text-slate-150 hover:text-white transition-colors cursor-pointer"
-              title={t.cancel}
+              onClick={onClose}
+              className="p-1.5 bg-[#0a0b12] hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg border border-[#212437] transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* TABS NAVIGATION BAR */}
-        <div className="flex bg-[#0d0f1a] border-b border-[#212437] px-6 shrink-0 h-12 items-center justify-between select-none">
-          <div className="flex gap-4 h-full">
-            <button
-              type="button"
-              onClick={() => setActiveTab('main')}
-              className={cn(
-                "h-full px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer",
-                activeTab === 'main'
-                  ? "border-indigo-500 text-indigo-400"
-                  : "border-transparent text-slate-400 hover:text-white"
-              )}
-            >
-              <FileText className="w-4 h-4" />
-              {lang === 'ru' ? 'Промпт и Описание' : 'Prompt & Core'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('chat')}
-              className={cn(
-                "h-full px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all relative cursor-pointer",
-                activeTab === 'chat'
-                  ? "border-indigo-500 text-indigo-400"
-                  : "border-transparent text-slate-400 hover:text-white"
-              )}
-            >
-              <MessageSquare className="w-4 h-4" />
-              {lang === 'ru' ? 'Диалог с ИИ / Чат-логи' : 'Dialogue & Chat Log'}
-              {(formData.chatMessages || []).length > 0 && (
-                <span className="bg-indigo-600/95 text-white rounded-full text-[9px] px-1.5 py-0.5 font-bold animate-pulse">
-                  {(formData.chatMessages || []).length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('results')}
-              className={cn(
-                "h-full px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer",
-                activeTab === 'results'
-                  ? "border-indigo-500 text-indigo-400"
-                  : "border-transparent text-slate-400 hover:text-white"
-              )}
-            >
-              <Layers className="w-4 h-4" />
-              {lang === 'ru' ? 'Результат & Референсы' : 'Results & Deliverables'}
-            </button>
-          </div>
-        </div>
-
-        {/* WORKSPACE SWITCHER */}
-        <div className="flex-1 overflow-y-auto bg-[#0d0f1a] p-5">
-
-          {/* TAB 1: CORE PROMPT & METRICS */}
-          {activeTab === 'main' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-stretch animate-fade-in">
+        {/* MAIN STUDIO GRID CONTENT */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar grid grid-cols-1 lg:grid-cols-12 gap-5">
+          
+          {/* ================= LEFT COLUMN ================= */}
+          <div className="lg:col-span-7 space-y-5 flex flex-col">
+            
+            {/* 1. ОСНОВНОЙ ПРОМПТ ИТЕРАЦИИ (MAIN PROMPT CARD) */}
+            <div className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg">
               
-              {/* LEFT PARAMS: 4 COLS */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                
-                {/* METADATA CONFIGS */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 space-y-4 shadow-sm">
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2 border-b border-[#212437] pb-2.5">
-                    <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                    {t.metaTitle}
-                  </h3>
+              {/* Header with Active Iteration Switcher */}
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Code className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.promptContent}
+                  </span>
 
-                  <div className="grid grid-cols-1 gap-3.5">
-                    
-                    {/* Collection Folders list select dropdown */}
-                    <div>
-                      <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1.5">{t.colSelection}</label>
-                      <div className="flex gap-1.5">
-                        <select
-                          value={formData.collection || ''}
-                          onChange={e => setFormData({ ...formData, collection: e.target.value })}
-                          className="w-full bg-[#0d0f1a] border border-[#212437] rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"
-                        >
-                          {collections.map(c => <option key={c} value={c}>{c}</option>)}
-                          {!collections.includes(formData.collection || '') && (
-                            <option value={formData.collection || ''}>{formData.collection || 'Custom'}</option>
-                          )}
-                        </select>
-                        <input 
-                          type="text"
-                          value={formData.collection || ''}
-                          onChange={e => setFormData({ ...formData, collection: e.target.value })}
-                          className="w-24 bg-[#0d0f1a] border border-[#212437] rounded-md px-2 py-1.5 text-xs text-white placeholder-slate-600 font-sans text-center"
-                          placeholder="+"
-                          title={lang === 'ru' ? 'Быстрое переименование папки' : 'Quick edit group name'}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Model selection lists */}
-                    <div>
-                      <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1.5">{t.modSelection}</label>
-                      <div className="flex gap-1.5">
-                        <select
-                          value={formData.model || ''}
-                          onChange={e => setFormData({ ...formData, model: e.target.value })}
-                          className="w-full bg-[#0d0f1a] border border-[#212437] rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
-                        >
-                          {models.map(m => <option key={m} value={m}>{m}</option>)}
-                          {!models.includes(formData.model || '') && (
-                            <option value={formData.model || ''}>{formData.model || 'Custom'}</option>
-                          )}
-                        </select>
-                        <input 
-                          type="text"
-                          value={formData.model || ''}
-                          onChange={e => setFormData({ ...formData, model: e.target.value })}
-                          className="w-24 bg-[#0d0f1a] border border-[#212437] rounded-md px-2 py-1.5 text-xs text-white placeholder-slate-600 font-mono text-center"
-                          placeholder="+"
-                          title={lang === 'ru' ? 'Быстрое переименование модели' : 'Quick edit model'}
-                        />
-                      </div>
-                    </div>
-
-                  </div>
-
-                  {/* Description */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">{t.shortDesc}</label>
-                    <input 
-                      type="text"
-                      value={formData.description || ''} 
-                      onChange={e => setFormData({ ...formData, description: e.target.value })}
-                      className="w-full bg-[#0d0f1a] border border-[#212437] rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none text-xs"
-                      placeholder={t.shortDescPlaceholder}
-                    />
-                  </div>
-
-                  {/* Tags Add (Enter to add) */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">{t.tags}</label>
-                    <div className="bg-[#0d0f1a] border border-[#212437] rounded-lg p-2 flex flex-wrap gap-1 min-h-[42px]">
-                      {formData.tags?.map(t => (
-                        <span key={t} className="bg-[#1b1e32] text-slate-200 text-[10px] px-2 py-0.5 rounded inline-flex items-center gap-1 border border-[#2b2f4f]">
-                          {t}
-                          <button onClick={() => handleRemoveTag(t)} className="text-slate-500 hover:text-red-400 text-[9px] ml-1">✕</button>
-                        </span>
-                      ))}
-                      <input 
-                        type="text"
-                        value={tagInput}
-                        onChange={e => setTagInput(e.target.value)}
-                        onKeyDown={handleAddTag}
-                        className="bg-transparent flex-1 focus:outline-none text-xs text-white px-1 min-w-[80px]"
-                        placeholder={t.tagsPlaceholder}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ARCHIVE CHECKBOX */}
-                <div className="bg-[#141625]/80 p-4 rounded-xl border border-[#212437] flex items-center justify-between">
-                  <div className="flex flex-col gap-0.5 text-left">
-                    <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <Archive className="w-4 h-4 text-slate-400" />
-                      {lang === 'ru' ? 'Архивировать в корзину' : 'Move to trash/archive'}
-                    </span>
-                    <span className="text-[10px] text-slate-500 leading-normal">
-                      {lang === 'ru' ? 'Скрывает файл и запускает счетчик очистки' : 'Hides file and triggers retention rules'}
-                    </span>
-                  </div>
-                  <input 
-                    type="checkbox" 
-                    id="archiveCheckInModal"
-                    checked={formData.isArchived || false} 
-                    onChange={e => setFormData({ ...formData, isArchived: e.target.checked })}
-                    className="h-5 w-5 rounded text-indigo-600 bg-[#0d0f1a] border-[#212437] focus:ring-indigo-500 cursor-pointer"
-                  />
-                </div>
-
-              </div>
-
-              {/* RIGHT TEXT PROMPT: 8 COLS */}
-              <div className="lg:col-span-8 flex flex-col gap-4 h-full">
-                
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col flex-1 min-h-[350px]">
-                  <div className="flex items-center justify-between mb-2 pb-2 border-b border-[#212437]">
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                      <FileText className="w-3.5 h-3.5 text-indigo-400" />
-                      {lang === 'ru' ? 'Системный Промпт / Тело шаблона' : 'Core Template Prompt Text'}
-                    </h3>
-                    <span className="text-[10px] text-slate-500 font-mono">{(formData.promptContent || '').length} {lang === 'ru' ? 'симв.' : 'chars'}</span>
-                  </div>
-
-                  <textarea 
-                    value={formData.promptContent} 
-                    onChange={e => setFormData({ ...formData, promptContent: e.target.value })}
-                    className="w-full flex-1 bg-[#0d0f1a] border border-[#212437] rounded-lg p-3 text-white focus:border-indigo-500 focus:outline-none font-mono text-xs leading-relaxed resize-none min-h-[220px]"
-                    placeholder={t.promptContentPlaceholder}
-                  />
-
-                  {/* Version Control snapshot bar */}
-                  <div className="mt-4 pt-4 border-t border-[#212437] flex flex-col gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <input 
-                        type="text"
-                        value={newVersionLabel}
-                        onChange={e => setNewVersionLabel(e.target.value)}
-                        className="flex-1 bg-[#0d0f1a] border border-[#212437] rounded px-3 py-1.5 text-xs text-white placeholder-slate-650"
-                        placeholder={lang === 'ru' ? 'Метка ревизии (например: v1.3 - правки финала)' : 'Revision label (e.g. v1.1 final)'}
-                      />
-                      <button 
-                        onClick={handleSaveCurrentAsVersion}
-                        type="button"
-                        className="bg-[#1e2035] hover:bg-indigo-650 border border-[#2b2f4f] text-indigo-300 hover:text-white px-4 py-1.5 rounded text-[11px] font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <ListRestart className="w-3.5 h-3.5"/>
-                        {t.createVersion}
-                      </button>
-                    </div>
-                    {versionSuccessMsg && (
-                      <span className="text-[10.5px] text-emerald-450 font-bold text-center animate-pulse block mt-1">{versionSuccessMsg}</span>
-                    )}
-                  </div>
-
-                  {/* Version shelf lists (Scroll-y log list) */}
+                  {/* Active Iteration Badge Selector */}
                   {(formData.versions || []).length > 0 && (
-                    <div className="mt-4 bg-[#0d0f1a] border border-[#212437] rounded-lg p-3 space-y-2 max-h-40 overflow-y-auto">
-                      <span className="text-[9px] font-bold text-slate-500 block uppercase tracking-wider mb-1">
-                        {lang === 'ru' ? 'ЗАФИКСИРОВАННЫЕ ВЕРСИИ И РЕВИЗИИ' : 'SAVED REVISIONS'} ({(formData.versions || []).length})
-                      </span>
-                      {(formData.versions || []).map((ver) => (
-                        <div key={ver.id} className="flex items-center justify-between gap-2 p-2 bg-[#141625] rounded border border-[#212437]/60 hover:border-indigo-500/30 transition-all text-[11px]">
-                          <span className="font-semibold text-white truncate max-w-[280px]" title={ver.versionLabel}>{ver.versionLabel}</span>
-                          <span className="text-[9px] text-[#22c55e] px-1 bg-[#22c55e]/10 rounded font-mono select-none">
-                            {new Date(ver.updatedAt).toLocaleDateString()}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <button onClick={() => handleRestoreVersion(ver)} className="text-indigo-400 hover:underline hover:text-indigo-300 font-bold uppercase text-[9px] cursor-pointer">
-                              {lang === 'ru' ? 'Откатить' : 'Restore'}
-                            </button>
-                            <button onClick={() => handleDeleteVersion(ver.id)} className="text-red-400 hover:text-red-300 cursor-pointer">✕</button>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="flex items-center gap-1 ml-2 bg-[#0d0f1a] px-2 py-0.5 rounded border border-indigo-500/40">
+                      <History className="w-3 h-3 text-indigo-400 shrink-0" />
+                      <select
+                        value={activeIterationId || ''}
+                        onChange={(e) => handleSwitchIteration(e.target.value)}
+                        className="bg-transparent text-[11px] font-bold text-indigo-300 focus:outline-none cursor-pointer"
+                      >
+                        {(formData.versions || []).map(ver => (
+                          <option key={ver.id} value={ver.id} className="bg-[#141625] text-white">
+                            {ver.versionLabel} {ver.id === activeIterationId ? t.activeLabel : ''}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   )}
                 </div>
 
-              </div>
-
-            </div>
-          )}
-
-          {/* TAB 2: RICH AI CONVERSATIONS & MULTI-PLATFORM PARSERS */}
-          {activeTab === 'chat' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-stretch animate-fade-in">
-              
-              {/* LEFT COLUMN: ACTIVE INTERACTIVE CHAT ENGINE (8 COLS) */}
-              <div className="lg:col-span-8 flex flex-col gap-4">
-                
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col h-full">
-                  
-                  {/* Chat header panel with resizer controls */}
-                  <div className="flex items-center justify-between pb-3.5 border-b border-[#212437] mb-3 select-none">
-                    <div className="flex flex-col text-left">
-                      <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-indigo-400" />
-                        {lang === 'ru' ? 'Лента диалога с нейросетью' : 'Conversational Chat logs'}
-                      </h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">{(formData.chatMessages || []).length} {lang === 'ru' ? 'сообщений в памяти' : 'messages stored'}</p>
-                    </div>
-
-                    {/* Chat log scale height slider */}
-                    <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase">{lang==='ru'?'Размер:':'Size:'}</span>
-                      <div className="bg-[#0d0f1a] p-0.5 rounded border border-[#212437] flex divide-x divide-[#212437]">
-                        {(['small', 'medium', 'large', 'auto'] as const).map((sz) => (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => setChatHeight(sz)}
-                            className={cn(
-                              "px-2 py-1 text-[8px] font-bold tracking-wider uppercase transition-all rounded-xs cursor-pointer",
-                              chatHeight === sz ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-300"
-                            )}
-                          >
-                            {sz === 'small' ? 'S' : sz === 'medium' ? 'M' : sz === 'large' ? 'L' : 'MAX'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Dialogue screen bubbles */}
-                  <div 
-                    className={cn(
-                      "bg-[#0d0f1a] rounded-lg p-4 overflow-y-auto mb-4 border border-[#212437]/65 space-y-4 font-sans scroll-smooth",
-                      chatHeight === 'small' && "h-48",
-                      chatHeight === 'medium' && "h-72",
-                      chatHeight === 'large' && "h-[450px]",
-                      chatHeight === 'auto' && "max-h-[600px] flex-1"
-                    )}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopyPromptText}
+                    className="flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-indigo-400 transition-colors cursor-pointer"
                   >
-                    {(formData.chatMessages || []).length === 0 ? (
-                      <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-500">
-                        <MessageSquare className="w-12 h-12 opacity-15 text-indigo-400 mb-2 animate-pulse" />
-                        <span className="text-[11px] font-bold text-slate-450 uppercase mb-1">{lang==='ru'?'Диалог ИИ пуст':'AI dialogue log empty'}</span>
-                        <p className="text-[10px] text-slate-500 max-w-sm mx-auto leading-relaxed">
-                          {lang === 'ru' 
-                            ? 'Вы можете вводить реплики по очереди вручную или автоматически импортировать всю переписку целиком из Gemini/ChatGPT с помощью меню справа.'
-                            : 'You can insert dialogue blocks manually below, parse shared chats links, or drop an offline HTML page source.'}
-                        </p>
-                      </div>
-                    ) : (
-                      (formData.chatMessages || []).map((msg) => (
-                        <div 
-                          key={msg.id} 
-                          className={cn(
-                            "p-3 rounded-xl text-xs leading-relaxed max-w-[85%] relative group transition-all border shadow-xs select-text",
-                            msg.sender === 'user' 
-                              ? "bg-indigo-600/15 border-indigo-500/20 text-indigo-150 ml-auto" 
-                              : "bg-[#181a2e] border-[#2b2d4b] text-slate-200 mr-auto"
-                          )}
-                        >
-                          {/* Remove individual bubble bubble */}
-                          <button 
-                            onClick={() => handleRemoveChatBubble(msg.id)}
-                            className="absolute -top-1.5 -right-1.5 hidden group-hover:flex w-5 h-5 items-center justify-center bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold rounded-full transition-all border border-black/40 shadow cursor-pointer"
-                            title={lang === 'ru' ? "Удалить реплику" : "Delete bubble"}
-                          >
-                            ✕
-                          </button>
-                          
-                          <div className="flex items-center justify-between text-[9px] text-slate-450 font-bold mb-1.5 uppercase tracking-wider font-mono">
-                            <span>{msg.sender === 'user' ? t.senderUser : t.senderAI}</span>
-                            <span className="opacity-0 group-hover:opacity-150 transition-opacity text-[8px] text-slate-550 pl-2">ID: {msg.id.slice(0,4)}</span>
-                          </div>
+                    {copiedPrompt ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedPrompt ? t.copied : t.copy}</span>
+                  </button>
 
-                          <p className="whitespace-pre-wrap leading-relaxed select-text font-sans">{msg.text}</p>
-                          
-                          {msg.image && (
-                            <div className="mt-2.5 rounded-lg overflow-hidden border border-[#212437] max-h-48 bg-black/40">
-                              <img src={msg.image} className="w-full object-contain" alt="Chat attachment image node" />
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Manual bubble block compiler */}
-                  <div className="space-y-3.5 border-t border-[#212437] pt-3.5">
-                    
-                    <textarea 
-                      value={draftMessageText}
-                      onChange={(e) => setDraftMessageText(e.target.value)}
-                      placeholder={lang === 'ru' ? 'Введите текст вашего вопроса ИИ или вставьте из буфера...' : 'Compose individual message text...'}
-                      onPaste={(e) => handlePasteCapture(e, 'chat_draft')}
-                      className="w-full bg-[#0d0f1a] border border-[#212437] rounded-lg p-2.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 h-20 font-sans resize-none"
-                    />
-
-                    {draftMessageImage && (
-                      <div className="relative border border-[#212437] p-1.5 rounded-lg bg-[#0d0f1a] h-16 overflow-hidden flex items-center justify-between">
-                        <div className="flex items-center gap-2 h-full">
-                          <img src={draftMessageImage} alt="Draft screen attachment" className="h-full object-cover rounded" />
-                          <span className="text-[10px] text-slate-500 font-mono">Screenshot attachment capturing</span>
-                        </div>
-                        <button onClick={() => setDraftMessageImage('')} className="text-red-400 hover:text-red-300 text-xs hover:underline uppercase font-bold text-[9px] pr-2">
-                          ✕ {lang === 'ru'?'Очистить':'Clear'}
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between gap-2.5">
-                      <div className="flex items-center bg-[#0d0f1a] rounded-lg border border-[#212437] p-1 divide-x divide-[#212437]">
-                        <button 
-                          type="button"
-                          onClick={() => setDraftMessageSender('user')}
-                          className={cn("px-3 py-1.5 text-[9px] font-bold tracking-wider rounded transition-all uppercase cursor-pointer", draftMessageSender === 'user' ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-350")}
-                        >
-                          {lang === 'ru' ? 'Я (Пользователь)' : 'User'}
-                        </button>
-                        <button 
-                          type="button"
-                          onClick={() => setDraftMessageSender('ai')}
-                          className={cn("px-3 py-1.5 text-[9px] font-bold tracking-wider rounded transition-all uppercase cursor-pointer", draftMessageSender === 'ai' ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-350")}
-                        >
-                          {lang === 'ru' ? 'ИИ (Gemini/AI)' : 'AI Bubble'}
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button 
-                          type="button"
-                          onClick={() => parseFromSystemClipboard('chat_draft')}
-                          className="p-2 bg-[#1e2035] hover:bg-[#252848] rounded-lg text-slate-300 border border-[#212437] transition-colors cursor-pointer"
-                          title={lang === 'ru' ? "Вставить картинку из буфера" : "Paste screen buffer"}
-                        >
-                          <Clipboard className="w-3.5 h-3.5" />
-                        </button>
-                        
-                        <button 
-                          type="button"
-                          onClick={handleAddChatBubble}
-                          className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-indigo-600/10"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> {lang === 'ru' ? 'Отправить' : 'Join chat'}
-                        </button>
-                      </div>
-                    </div>
-
-                  </div>
-
+                  <span className="bg-[#0d0f1a] px-2.5 py-0.5 rounded-full border border-[#212437] font-mono text-[10px] text-slate-400">
+                    {estimatedTokens.toLocaleString()} {t.tokens}
+                  </span>
                 </div>
-
               </div>
 
-              {/* RIGHT COLUMN: RICH IMPORTERS, DIRECT LINKS & OFFLINE COPIERS (4 COLS) */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                
-                {/* 1. SECURE LINK PARSER */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 space-y-3.5">
-                  <div className="border-b border-[#212437] pb-2 text-left">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                      <Link className="w-3.5 h-3.5 text-indigo-400" />
-                      {lang === 'ru' ? 'Синхронизация по ссылке' : 'Cloud shared URL Import'}
-                    </h4>
-                    <p className="text-[10px] text-slate-500 mt-0.5">{lang==='ru'?'Gemini / ChatGPT / Claude Share':'Supports gemini.google.com/share'}</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <input 
-                      type="text"
-                      value={chatShareUrl}
-                      onChange={e => setChatShareUrl(e.target.value)}
-                      placeholder="https://gemini.google.com/share/..."
-                      className="w-full bg-[#0d0f1a] border border-[#212437] rounded-lg p-2.5 text-xs text-white focus:outline-none placeholder-slate-650 font-sans"
-                    />
-                    <button
-                      type="button"
-                      disabled={isParsingUrl || !chatShareUrl.trim()}
-                      onClick={handleParseSharedLink}
-                      className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-600/10 cursor-pointer"
-                    >
-                      {isParsingUrl ? (
-                        <>
-                          <span className="w-3.5 h-3.5 border-2 border-slate-300 border-t-indigo-500 rounded-full animate-spin"></span>
-                          <span>{lang === 'ru'?'Синхронизация...':'Extracting conversation...'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Import className="w-3.5 h-3.5" />
-                          <span>{lang === 'ru'?'Прочесть диалог по ссылке':'Sync Dialogue From URL'}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 2. OFFLINE HTML COPIER (100% PRIVATE FALLBACK) */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 space-y-3">
-                  <div className="border-b border-[#212437] pb-2 text-left">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                      <Code className="w-3.5 h-3.5 text-emerald-400" />
-                      {lang === 'ru' ? 'Автономный парсер HTML' : 'Offline DOM HTML Importer'}
-                    </h4>
-                    <p className="text-[10px] text-slate-500 mt-0.5">
-                      {lang === 'ru' ? '100% Локальный приватный разбор' : '100% Private Client-Side parser'}
-                    </p>
-                  </div>
-
-                  <p className="text-[9.5px] text-slate-400 leading-normal">
-                    {lang === 'ru' 
-                      ? 'Защита от роботов мешает чтению по ссылке? Нажмите Ctrl+U на странице вашего чата, выделите весь код (Ctrl+A), скопируйте его и вставьте сюда. ПромптВолт мгновенно извлечет переписку в оффлайне!'
-                      : 'Is anti-bot page scraping failing? Press Ctrl+U on your shared chat tab, copy the entire raw HTML page source, paste it below and extract bubbles privately!'}
-                  </p>
-
-                  <textarea
-                    value={rawHtmlToParse}
-                    onChange={e => setRawHtmlToParse(e.target.value)}
-                    placeholder={lang === 'ru' ? 'Вставьте сюда исходный код HTML (начинается с <!DOCTYPE html>)...' : 'Paste copied HTML view-source content here ...'}
-                    className="w-full bg-[#0d0f1a] border border-[#212437] rounded-lg p-2 text-[10px] text-slate-300 focus:outline-none h-24 font-mono leading-relaxed"
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={!rawHtmlToParse.trim()}
-                      onClick={() => parseFromRawHTML(rawHtmlToParse)}
-                      className="py-2.5 bg-[#141a2e] hover:bg-[#1a233d] border border-emerald-500/20 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-transparent text-emerald-400 text-xs font-bold rounded-lg flex items-center justify-center gap-1 transition-all cursor-pointer"
-                      title={lang === 'ru' ? 'Приватный клиентский DOM-разбор в браузере' : 'Offline browser-level DOM extract'}
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{lang === 'ru' ? 'Локальный разбор' : 'Local DOM Extract'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isParsingAi || !rawHtmlToParse.trim()}
-                      onClick={handleParseDialogueAi}
-                      className="py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1 transition-all shadow-md shadow-indigo-600/10 cursor-pointer"
-                      title={lang === 'ru' ? 'Использовать ИИ для идеального выделения сообщений' : 'Use Gemini AI for perfect dialogue alignment'}
-                    >
-                      {isParsingAi ? (
-                        <>
-                          <span className="w-3 h-3 border-2 border-slate-300 border-t-white rounded-full animate-spin"></span>
-                          <span>{lang === 'ru' ? 'ИИ извлекает...' : 'AI parsing...'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Code className="w-3.5 h-3.5 text-indigo-200" />
-                          <span>{lang === 'ru' ? 'Умный ИИ-разбор' : 'AI Smart Extract'}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. EXPORT CHAT & JSON DIRECT FILE SYNC */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 space-y-3.5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-3.5">
-                    <div className="border-b border-[#212437] pb-2 text-left">
-                      <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                        <Download className="w-3.5 h-3.5" />
-                        {lang === 'ru' ? 'Экспорт диалога' : 'Export & Delivery'}
-                      </h4>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        disabled={(formData.chatMessages || []).length === 0}
-                        onClick={() => handleExportChat('json')}
-                        className="py-2 bg-[#21243c] hover:bg-[#2c3055] disabled:opacity-40 text-slate-250 hover:text-white text-[11px] font-bold rounded-lg flex flex-col items-center justify-center gap-1 border border-[#212437] transition-all cursor-pointer"
-                      >
-                        <FileCode className="w-4 h-4 text-indigo-400" />
-                        <span>Чат [JSON]</span>
-                      </button>
-                      
-                      <button
-                        type="button"
-                        disabled={(formData.chatMessages || []).length === 0}
-                        onClick={() => handleExportChat('md')}
-                        className="py-2 bg-[#21243c] hover:bg-[#2c3055] disabled:opacity-40 text-slate-250 hover:text-white text-[11px] font-bold rounded-lg flex flex-col items-center justify-center gap-1 border border-[#212437] transition-all cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4 text-emerald-400" />
-                        <span>Чат [Markdown]</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#212437] pt-3.5 mt-2 text-left">
-                    <span className="text-[10px] font-bold text-slate-400 block mb-2">{lang==='ru'?'Загрузить диалог JSON:':'Import dialogue JSON:'}</span>
-                    <input 
-                      type="file" 
-                      id="chatJsonUploader" 
-                      accept=".json" 
-                      onChange={handleChatJsonImport} 
-                      className="hidden" 
-                    />
-                    <button
-                      type="button"
-                      onClick={() => document.getElementById('chatJsonUploader')?.click()}
-                      className="w-full py-1.5 bg-[#252848] hover:bg-[#2e325a] text-slate-200 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 border border-[#2d305e] cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5 text-indigo-450" /> {lang==='ru'?'Импортировать Chat.json':'Choose file'}
-                    </button>
-                  </div>
-                </div>
-
+              {/* Code Monospace Editor Area */}
+              <div className="p-3 bg-[#080912]">
+                <textarea
+                  value={formData.promptContent || ''}
+                  onChange={(e) => handlePromptContentChange(e.target.value)}
+                  placeholder={t.promptContentPlaceholder}
+                  className="w-full min-h-[260px] bg-[#0d0f1a] text-slate-100 font-mono text-xs sm:text-sm p-4 rounded-lg border border-[#212437] focus:outline-none focus:border-indigo-500/80 leading-relaxed custom-scrollbar shadow-inner selection:bg-indigo-600/40"
+                  spellCheck={false}
+                />
               </div>
-
             </div>
-          )}
 
-          {/* TAB 3: DELIVERABLES, REFERENCE SHELF & SCREENSHOTS */}
-          {activeTab === 'results' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full items-stretch animate-fade-in">
+            {/* 2. КОНВЕРТАТОР В JSON И РЕДАКТОР JSON СТРУКТУРЫ */}
+            <div className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg">
               
-              {/* LEFT PARAMS: 4 COLS (REFERENCES SHELF) */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col h-full">
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-2.5 flex items-center gap-2 border-b border-[#212437] pb-2.5">
-                    <Paperclip className="w-3.5 h-3.5 text-indigo-400" />
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Braces className="w-4 h-4 text-cyan-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.jsonSectionTitle}
+                  </span>
+
+                  {/* Validation status badge */}
+                  {isJsonValid !== null && (
+                    <span className={cn(
+                      "text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1",
+                      isJsonValid ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    )}>
+                      {isJsonValid ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
+                      {isJsonValid ? t.validJson : t.invalidJson}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConvertToJSON}
+                    className="py-1 px-2.5 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Braces className="w-3 h-3" />
+                    <span>{t.convertToJSON}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleApplyJSONToPrompt}
+                    className="py-1 px-2.5 bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Заменить основной промпт значением из JSON"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>{t.applyJSON}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyJSON}
+                    className="py-1 px-2.5 bg-[#0a0b12] hover:bg-slate-800 text-slate-300 border border-[#212437] rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    {copiedJson ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedJson ? t.copied : t.copyJSON}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* JSON Monospace Editor Area */}
+              <div className="p-3 bg-[#080912]">
+                <textarea
+                  value={promptJsonText}
+                  onChange={(e) => handleJsonInputChange(e.target.value)}
+                  placeholder={t.jsonPlaceholder}
+                  className="w-full min-h-[160px] bg-[#0d0f1a] text-cyan-300 font-mono text-xs p-3.5 rounded-lg border border-[#212437] focus:outline-none focus:border-cyan-500/80 leading-relaxed custom-scrollbar shadow-inner"
+                  spellCheck={false}
+                />
+              </div>
+            </div>
+
+            {/* 3. ЛОГИКА И МЕТОДОЛОГИЯ / КОММЕНТАРИЙ */}
+            <div className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg">
+              
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.shortDesc}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-[#080912]">
+                <textarea
+                  value={formData.description || ''}
+                  onChange={(e) => handleDescriptionChange(e.target.value)}
+                  placeholder={t.shortDescPlaceholder}
+                  className="w-full min-h-[75px] bg-[#0d0f1a] text-slate-300 italic text-xs sm:text-sm p-3.5 rounded-lg border border-[#212437] focus:outline-none focus:border-indigo-500/60 leading-relaxed custom-scrollbar"
+                />
+              </div>
+            </div>
+
+            {/* 4. ВХОДНЫЕ РЕСУРСЫ И РЕФЕРЕНСЫ */}
+            <div 
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDropCapture(e, 'reference')}
+              onPaste={(e) => handlePasteCapture(e, 'reference')}
+              className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg"
+            >
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
                     {t.references}
-                  </h3>
-                  
-                  {/* Drag Drop & Paste Box */}
-                  <div 
-                    tabIndex={0}
-                    onPaste={(e) => handlePasteCapture(e, 'reference')}
-                    onDragOver={handleDragOver}
-                    onDrop={(e) => handleDropCapture(e, 'reference')}
-                    onClick={() => refFilePickerRef.current?.click()}
-                    className="w-full bg-[#0d0f1a] hover:bg-[#111322] border-2 border-dashed border-[#222538] hover:border-indigo-500/50 rounded-lg p-5 py-9 flex flex-col items-center justify-center text-center cursor-pointer transition-all select-none relative group"
-                  >
-                    <input 
-                      type="file" 
-                      ref={refFilePickerRef}
-                      onChange={(e) => handleFileSelect(e, 'reference')}
-                      accept="image/*"
-                      multiple
-                      className="hidden" 
-                    />
-                    <ImageIcon className="w-8 h-8 text-indigo-450 mb-2.5 group-hover:scale-105 transition-transform" />
-                    <span className="text-[10.5px] text-slate-350 font-bold leading-normal px-2 block mb-1">
-                      {lang === 'ru' ? 'Перетащите изображение референса' : 'Drag or paste image references'}
+                  </span>
+                  {activeIterationObj && (
+                    <span className="text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
+                      {activeIterationObj.versionLabel}
                     </span>
-                    <span className="text-[9.5px] text-slate-500">
-                      {lang === 'ru' ? 'Или нажмите Ctrl+V, или кликните' : 'Accepts copy-paste and system open Dialogs'}
-                    </span>
-                  </div>
+                  )}
+                </div>
 
-                  {/* Paste button as fallback for mobile or iframe constraints */}
+                <div className="flex items-center gap-2">
+                  {(formData.references?.length || 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => updateActiveReferences([])}
+                      className="text-[10px] text-red-400 hover:underline cursor-pointer"
+                    >
+                      {t.clearAllRefs}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => parseFromSystemClipboard('reference')}
-                    className="w-full mt-3.5 py-1.5 px-3 bg-[#1e2035] hover:bg-[#252848] text-indigo-300 text-[10.5px] font-bold rounded-lg border border-[#2d305c] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="text-[10px] text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
-                    <Clipboard className="w-3.5 h-3.5" /> {t.pasteClipboardBtn}
+                    <Clipboard className="w-3 h-3" />
+                    {t.pasteClipboardBtn}
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#080912]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                  
+                  {/* Reference items list */}
+                  {(formData.references || []).map((refItem) => (
+                    <div key={refItem.id} className="group relative bg-[#141625] border border-[#212437] rounded-lg overflow-hidden h-28 flex flex-col">
+                      <img src={refItem.base64} alt={refItem.name} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => updateActiveReferences((formData.references || []).filter(r => r.id !== refItem.id))}
+                        className="absolute top-1 right-1 p-1 bg-black/70 hover:bg-red-600 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {/* Add button tile */}
+                  <button
+                    type="button"
+                    onClick={() => refFilePickerRef.current?.click()}
+                    className="h-28 bg-[#0d0f1a] hover:bg-[#141625] border border-dashed border-[#212437] hover:border-indigo-500/60 rounded-lg flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-indigo-400 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span className="text-[11px] font-bold">{t.addRef}</span>
+                  </button>
+                </div>
+
+                <div className="mt-2 text-[10px] text-slate-500 italic text-center">
+                  {t.referencesHelp}
+                </div>
+              </div>
+            </div>
+
+            {/* Tags Section */}
+            <div className="bg-[#141625] border border-[#212437] rounded-xl p-3.5 space-y-2">
+              <div className="flex items-center gap-2 text-slate-300 font-bold text-xs uppercase">
+                <Tag className="w-3.5 h-3.5 text-indigo-400" />
+                <span>{t.tags}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(formData.tags || []).map(tag => (
+                  <span key={tag} className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    #{tag}
+                    <button type="button" onClick={() => handleRemoveTag(tag)} className="hover:text-white cursor-pointer"><X className="w-3 h-3" /></button>
+                  </span>
+                ))}
+                
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={handleAddTag}
+                  placeholder={t.tagsPlaceholder}
+                  className="bg-[#0a0b12] text-xs px-2.5 py-1 rounded-full border border-[#212437] text-white focus:outline-none focus:border-indigo-500 min-w-[120px]"
+                />
+              </div>
+            </div>
+
+          </div>
+
+          {/* ================= RIGHT COLUMN ================= */}
+          <div className="lg:col-span-5 space-y-5 flex flex-col">
+            
+            {/* 1. РЕЗУЛЬТАТ ГЕНЕРАЦИИ (RESULT IMAGE / TEXT DELIVERABLE) */}
+            <div 
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDropCapture(e, 'result')}
+              onPaste={(e) => handlePasteCapture(e, 'result')}
+              className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg relative"
+            >
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.finalResult}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {/* FULL SCREEN RESULT BUTTON */}
+                  <button
+                    type="button"
+                    onClick={() => setIsResultFullScreen(true)}
+                    className="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer hover:bg-slate-800 rounded"
+                    title={t.fullScreen}
+                  >
+                    <Maximize2 className="w-3 h-3.5" />
+                  </button>
+                  
+                  {formData.resultImage && (
+                    <a
+                      href={formData.resultImage}
+                      download={`Result_${Date.now()}.png`}
+                      className="p-1 text-slate-400 hover:text-indigo-400 transition-colors cursor-pointer hover:bg-slate-800 rounded"
+                      title="Download Image"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Mode Toggle: Photo vs Text */}
+              <div className="p-3 bg-[#080912]">
+                
+                {formData.resultImage ? (
+                  <div className="relative rounded-lg overflow-hidden border border-[#212437] bg-black max-h-[360px] flex items-center justify-center group cursor-pointer"
+                       onClick={() => setIsResultFullScreen(true)}>
+                    <img 
+                      src={formData.resultImage} 
+                      alt="Generation result" 
+                      className="max-h-[360px] w-auto object-contain mx-auto" 
+                    />
+                    
+                    <div className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-mono text-slate-300 border border-white/10 flex items-center gap-1">
+                      <Eye className="w-3 h-3" />
+                      <span>{t.fullScreen}</span>
+                    </div>
+
+                    {/* Hover overlay button */}
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-3 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsResultFullScreen(true);
+                        }}
+                        className="py-1.5 px-3 bg-indigo-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:bg-indigo-500"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        {t.fullScreen}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          resultFilePickerRef.current?.click();
+                        }}
+                        className="py-1.5 px-3 bg-slate-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:bg-slate-600"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        {t.changeResult}
+                      </button>
+                      
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFormData(prev => ({ ...prev, resultImage: '' }));
+                        }}
+                        className="p-1.5 bg-red-600/80 text-white rounded-lg cursor-pointer hover:bg-red-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    onClick={() => resultFilePickerRef.current?.click()}
+                    className="border-2 border-dashed border-[#212437] hover:border-indigo-500/60 rounded-lg p-6 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors bg-[#0d0f1a]"
+                  >
+                    <ImageIcon className="w-8 h-8 text-slate-500" />
+                    <span className="text-xs font-bold text-slate-300">{t.resultPlaceholder}</span>
+                    <span className="text-[11px] text-slate-500 max-w-xs">
+                      Кликните, перетащите или нажмите Ctrl+V для добавления фото результата
+                    </span>
+                  </div>
+                )}
+
+                {/* Final Text Deliverable / Result Notes */}
+                <div className="mt-3">
+                  <textarea
+                    value={formData.finalResult || ''}
+                    onChange={(e) => setFormData(prev => ({ ...prev, finalResult: e.target.value }))}
+                    placeholder={t.finalResultPlaceholder}
+                    className="w-full min-h-[75px] bg-[#0d0f1a] text-slate-200 font-mono text-xs p-3 rounded-lg border border-[#212437] focus:outline-none focus:border-indigo-500/60 leading-relaxed custom-scrollbar"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. ЭВОЛЮЦИЯ ИТЕРАЦИЙ (INTERMEDIATE PHOTOS & PER-ITERATION PROMPTS) */}
+            <div 
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDropCapture(e, 'iteration')}
+              onPaste={(e) => handlePasteCapture(e, 'iteration')}
+              className="bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg"
+            >
+              
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <History className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.iterationsTitle}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAddNewIteration()}
+                    className="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t.addIteration}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Iteration Photos List Grid */}
+              <div className="p-3 bg-[#080912]">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[200px] overflow-y-auto custom-scrollbar pr-1">
+                  
+                  {/* Upload new iteration photo tile */}
+                  <div
+                    onClick={() => {
+                      targetIterationIdRef.current = null;
+                      iterationImagePickerRef.current?.click();
+                    }}
+                    className="h-24 bg-[#0d0f1a] hover:bg-[#141625] border border-dashed border-[#212437] hover:border-indigo-500/60 rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-indigo-400 cursor-pointer transition-all"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span className="text-[10px] font-bold text-center px-1">{t.addIterationPhoto}</span>
+                  </div>
+
+                  {/* Iterations cards */}
+                  {(formData.versions || []).map((ver) => {
+                    const isActive = ver.id === activeIterationId;
+                    return (
+                      <div 
+                        key={ver.id}
+                        onClick={() => handleSwitchIteration(ver.id)}
+                        className={cn(
+                          "relative h-24 rounded-xl border overflow-hidden cursor-pointer transition-all flex flex-col group",
+                          isActive 
+                            ? "border-indigo-500 ring-2 ring-indigo-500/50 shadow-md shadow-indigo-950/50 bg-[#12162b]" 
+                            : "border-[#212437] bg-[#0d0f1a] hover:border-slate-500"
+                        )}
+                      >
+                        {/* Iteration image thumbnail or fallback icon */}
+                        {ver.image ? (
+                          <img src={ver.image} alt={ver.versionLabel} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-slate-500 bg-[#0d0f1a]">
+                            <Code className="w-5 h-5" />
+                            <span className="text-[9px] font-mono">TEXT PROMPT</span>
+                          </div>
+                        )}
+
+                        {/* Top Version Label Tag */}
+                        <div className="absolute top-1 left-1 bg-black/80 backdrop-blur-md px-1.5 py-0.5 rounded text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
+                          <span>{ver.versionLabel}</span>
+                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />}
+                        </div>
+
+                        {/* Hover Quick Actions */}
+                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
+                          {ver.image && (
+                            <button
+                              type="button"
+                              onClick={(e) => handleSetIterationAsMainResult(ver, e)}
+                              className="p-1 bg-indigo-600 text-white rounded hover:bg-indigo-500 cursor-pointer"
+                              title={t.setAsMainResult}
+                            >
+                              <Check className="w-3 h-3" />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              targetIterationIdRef.current = ver.id;
+                              iterationImagePickerRef.current?.click();
+                            }}
+                            className="p-1 bg-slate-700 text-white rounded hover:bg-slate-600 cursor-pointer"
+                            title="Загрузить фото для этой итерации"
+                          >
+                            <Upload className="w-3 h-3" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteIteration(ver.id, e)}
+                            className="p-1 bg-red-600/80 text-white rounded hover:bg-red-600 cursor-pointer"
+                            title="Удалить"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 3. КОНТЕКСТ ЧАТА / ДИАЛОГ С ИИ (CHAT LOG STORAGE) */}
+            <div className={cn(
+              "bg-[#141625] border border-[#212437] rounded-xl overflow-hidden flex flex-col shadow-lg transition-all",
+              isChatFullScreen ? "fixed inset-4 z-50 bg-[#0d0f1a] border-indigo-500" : ""
+            )}>
+              
+              <div className="bg-[#1a1d30] px-4 py-2.5 border-b border-[#212437] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    {t.chatTitle}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {(formData.chatMessages?.length || 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearChat}
+                      className="text-[11px] font-bold text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer mr-2"
+                      title={t.clearChat}
+                    >
+                      <Eraser className="w-3.5 h-3.5" />
+                      <span>{t.clearChat}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => chatFilePickerRef.current?.click()}
+                    className="text-[11px] font-bold text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    title={t.importFile}
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Импорт Word/PDF/TXT</span>
                   </button>
 
-                  {/* References preview grid */}
-                  {(formData.references || []).length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-[#212437] space-y-2 max-h-72 overflow-y-auto pr-1">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                          {lang === 'ru' ? 'КОЛЛЕКЦИЯ РЕФЕРЕНСОВ' : 'REFERENCE GALLERY'} ({(formData.references || []).length})
-                        </span>
-                        <button 
-                          onClick={() => setFormData(p => ({ ...p, references: [] }))}
-                          className="text-[9px] text-red-400 hover:underline cursor-pointer"
+                  <button
+                    type="button"
+                    onClick={() => setShowChatImportBox(!showChatImportBox)}
+                    className="text-[11px] font-bold text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Вставить текст
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsChatFullScreen(!isChatFullScreen)}
+                    className="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {isChatFullScreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-3 bg-[#080912] flex-1 flex flex-col space-y-3">
+                
+                {/* Expandable Text Paste Importer */}
+                {showChatImportBox && (
+                  <div className="bg-[#0d0f1a] border border-indigo-500/30 rounded-lg p-3 space-y-2">
+                    <textarea
+                      value={pastedRawLog}
+                      onChange={(e) => setPastedRawLog(e.target.value)}
+                      placeholder={t.pasteChatPrompt}
+                      className="w-full h-24 bg-[#080912] text-xs text-slate-200 p-2.5 rounded border border-[#212437] focus:outline-none focus:border-indigo-500 custom-scrollbar font-mono"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowChatImportBox(false)}
+                        className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleParseRawTextLog}
+                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white rounded cursor-pointer flex items-center gap-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {t.parseBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rendered Dialogue Stream */}
+                <div className={cn(
+                  "overflow-y-auto custom-scrollbar space-y-3 pr-1",
+                  isChatFullScreen ? "max-h-[calc(100vh-220px)]" : "max-h-[260px]"
+                )}>
+                  {(formData.chatMessages || []).length === 0 ? (
+                    <div className="text-center py-6 text-xs text-slate-500 italic">
+                      Контекст переписки пуст. Вставьте или импортируйте переписку с ИИ (из DOCX, PDF, TXT) или отправьте сообщение ниже!
+                    </div>
+                  ) : (
+                    (formData.chatMessages || []).map((msg) => {
+                      const isUser = msg.sender === 'user';
+                      const isEditingThis = editingChatId === msg.id;
+
+                      return (
+                        <div 
+                          key={msg.id} 
+                          className={cn(
+                            "flex flex-col space-y-1 p-2.5 rounded-xl border text-xs relative group transition-all",
+                            isUser 
+                              ? "bg-[#12162b] border-indigo-500/30 ml-4" 
+                              : "bg-[#0d131f] border-cyan-500/30 mr-4"
+                          )}
                         >
-                          {t.clearAllRefs}
-                        </button>
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {(formData.references || []).map((ref) => (
-                          <div key={ref.id} className="relative group rounded-lg bg-[#0d0f1a] overflow-hidden border border-[#212437] h-24 shadow-xs">
-                            <img src={ref.base64} alt={ref.name} className="w-full h-full object-cover" />
-                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                              <button 
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRemoveReference(ref.id);
-                                }}
-                                className="p-1.5 bg-red-600 hover:bg-red-500 text-white rounded transition-colors"
-                                title="Delete"
+                          {/* Sender badge and actions */}
+                          <div className="flex items-center justify-between text-[10px] font-bold">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFormData(prev => ({
+                                  ...prev,
+                                  chatMessages: (prev.chatMessages || []).map(m => 
+                                    m.id === msg.id ? { ...m, sender: m.sender === 'user' ? 'ai' : 'user' } : m
+                                  )
+                                }));
+                              }}
+                              className={cn(
+                                "uppercase px-2 py-0.5 rounded font-mono cursor-pointer transition-colors",
+                                isUser ? "bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50" : "bg-cyan-600/30 text-cyan-300 hover:bg-cyan-600/50"
+                              )}
+                              title="Нажмите, чтобы сменить роль (Пользователь / ИИ)"
+                            >
+                              {isUser ? t.senderUser : t.senderAI}
+                            </button>
+
+                            <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditingChat(msg)}
+                                className="p-1 text-slate-400 hover:text-indigo-300 cursor-pointer"
+                                title={t.edit}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Pencil className="w-3 h-3" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteChatMessage(msg.id)}
+                                className="p-1 text-slate-400 hover:text-red-400 cursor-pointer"
+                                title="Удалить реплику"
+                              >
+                                <Trash2 className="w-3 h-3" />
                               </button>
                             </div>
-                            <span className="absolute bottom-1 left-1 max-w-[85%] truncate text-[8px] bg-black/70 px-1 py-0.5 rounded text-white font-mono font-medium">
-                              {ref.size || 'Img'}
-                            </span>
                           </div>
-                        ))}
-                      </div>
-                    </div>
+
+                          {/* Editable Text Body */}
+                          {isEditingThis ? (
+                            <div className="space-y-2 mt-1">
+                              <textarea
+                                value={editingChatText}
+                                onChange={(e) => setEditingChatText(e.target.value)}
+                                className="w-full bg-[#080912] text-xs text-slate-100 p-2 rounded border border-indigo-500 focus:outline-none"
+                                rows={3}
+                              />
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingChatId(null)}
+                                  className="px-2 py-0.5 text-[10px] bg-slate-800 text-slate-300 rounded cursor-pointer"
+                                >
+                                  Отмена
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleSaveEditingChat}
+                                  className="px-2 py-0.5 text-[10px] bg-indigo-600 text-white rounded font-bold cursor-pointer"
+                                >
+                                  {t.saveEdit}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-slate-200 whitespace-pre-wrap leading-relaxed select-text font-sans mt-0.5">
+                              {msg.text}
+                            </div>
+                          )}
+
+                          {/* Attached screenshot in chat bubble */}
+                          {msg.image && (
+                            <div className="mt-2 rounded-lg overflow-hidden border border-[#212437] max-h-48 w-fit bg-black">
+                              <img src={msg.image} alt="Chat attachment" className="max-h-48 object-contain" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
                   )}
                 </div>
 
-              </div>
+                {/* Draft Chat Bubble Controls */}
+                <div className="pt-2 border-t border-[#212437] flex flex-col gap-2">
+                  
+                  {draftMessageImage && (
+                    <div className="relative w-16 h-16 rounded overflow-hidden border border-indigo-500 group">
+                      <img src={draftMessageImage} alt="Draft attachment" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setDraftMessageImage('')}
+                        className="absolute top-0 right-0 p-0.5 bg-red-600 text-white cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
 
-              {/* RIGHT WORKPLACE: screenshot on top, deliverables code, context scripts below (8 COLS) */}
-              <div className="lg:col-span-8 flex flex-col gap-4">
-                
-                {/* 1. RESULT IMAGE DROP CONTAINER ("Главное фото стопкадр") */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col">
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2">
-                    <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
-                    {lang === 'ru' ? 'Главная картинка результата (Шапка карточки)' : 'Core Result Graphic / Thumbnail'}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDraftMessageSender(prev => prev === 'user' ? 'ai' : 'user')}
+                      className={cn(
+                        "text-[10px] font-bold px-2 py-1.5 rounded border transition-colors shrink-0 cursor-pointer",
+                        draftMessageSender === 'user' 
+                          ? "bg-indigo-600/30 border-indigo-500/50 text-indigo-300" 
+                          : "bg-cyan-600/30 border-cyan-500/50 text-cyan-300"
+                      )}
+                    >
+                      {draftMessageSender === 'user' ? t.senderUser : t.senderAI}
+                    </button>
 
-                  {/* Cover Live Render Image Display */}
-                  <div 
-                    tabIndex={0}
-                    onPaste={(e) => handlePasteCapture(e, 'result')}
-                    onDragOver={handleDragOver}
-                    onDrop={(e) => handleDropCapture(e, 'result')}
-                    onClick={() => resultFilePickerRef.current?.click()}
-                    className="w-full bg-[#0d0f1a] hover:bg-[#111322] border-2 border-dashed border-[#222538] hover:border-emerald-500/40 rounded-lg h-36 flex flex-col items-center justify-center text-center cursor-pointer transition-all p-3 relative group overflow-hidden"
-                    style={{ outline: 'none' }}
-                    title={t.resultPlaceholder}
-                  >
-                    <input 
-                      type="file" 
-                      ref={resultFilePickerRef}
-                      onChange={(e) => handleFileSelect(e, 'result')}
-                      accept="image/*"
-                      className="hidden" 
+                    <input
+                      type="text"
+                      value={draftMessageText}
+                      onChange={(e) => setDraftMessageText(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleAddChatBubble(); }}
+                      placeholder="Введите сообщение в контекст чата..."
+                      className="flex-1 bg-[#0d0f1a] text-xs text-white px-3 py-1.5 rounded-lg border border-[#212437] focus:outline-none focus:border-indigo-500"
                     />
 
-                    {formData.resultImage ? (
-                      <>
-                        <img src={formData.resultImage} alt="Final Prompt Outcome Graphic" className="absolute inset-0 w-full h-full object-contain bg-black/40 group-hover:scale-102 transition-transform" />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <span className="text-xs font-bold text-white bg-red-650 px-3 py-1.5 rounded shadow cursor-pointer" onClick={(e) => { e.stopPropagation(); setFormData(prev => ({ ...prev, resultImage: '' })); }}>
-                            ✕ {lang === 'ru' ? 'Удалить стоп-кадр' : 'Remove Result Screenshot'}
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="p-3 select-none">
-                        <Sparkles className="w-6 h-6 text-emerald-400 mx-auto mb-1 opacity-60 animate-bounce" />
-                        <p className="text-[10px] text-slate-300 font-semibold">{t.resultPlaceholder}</p>
-                        <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed">
-                          {t.resultHelp}
-                        </p>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => chatBubbleFilePickerRef.current?.click()}
+                      className="p-1.5 bg-[#0d0f1a] hover:bg-slate-800 text-slate-400 hover:text-indigo-400 border border-[#212437] rounded-lg cursor-pointer"
+                      title="Прикрепить скриншот к сообщению"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleAddChatBubble}
+                      className="p-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg cursor-pointer shadow-sm"
+                      title={t.addMessage}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-
-                  {/* Paste button as clipboard API fallback helper */}
-                  <button
-                    type="button"
-                    onClick={() => parseFromSystemClipboard('result')}
-                    className="w-full mt-2.5 py-1.5 px-3 bg-[#132621]/80 hover:bg-[#1c3830] text-emerald-400 text-[10.5px] font-bold rounded flex items-center justify-center gap-1.5 transition-colors border border-emerald-500/10 cursor-pointer"
-                  >
-                    <Clipboard className="w-3.5 h-3.5 text-emerald-400" /> {t.pasteClipboardBtn}
-                  </button>
-
-                </div>
-
-                {/* 2. TEXT/CODE DELIVERABLES OUTPUT */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col flex-1 min-h-[160px]">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase tracking-widest block mb-1.5">
-                    {t.finalResult}
-                  </label>
-                  <textarea 
-                    value={formData.finalResult || ''} 
-                    onChange={e => setFormData({ ...formData, finalResult: e.target.value })}
-                    className="w-full flex-1 bg-[#0d0f1a] border border-[#212437] rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none min-h-[100px] font-mono text-xs leading-relaxed resize-none"
-                    placeholder={t.finalResultPlaceholder}
-                  />
-                </div>
-
-                {/* 3. INPUT SOURCE SCRIPTS PAYLOADS */}
-                <div className="bg-[#141625] border border-[#212437] rounded-xl p-4 flex flex-col h-36">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase tracking-widest block mb-1.5">
-                    {t.sourceFiles}
-                  </label>
-                  <textarea 
-                    value={formData.sourceFiles || ''} 
-                    onChange={e => setFormData({ ...formData, sourceFiles: e.target.value })}
-                    className="w-full flex-1 bg-[#0d0f1a] border border-[#212437] rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none font-mono text-[11px] leading-relaxed resize-none"
-                    placeholder={t.sourceFilesPlaceholder}
-                  />
                 </div>
 
               </div>
-
             </div>
-          )}
 
-        </div>
+          </div>
 
-        {/* BOTTOM METRIC BAR */}
-        <div className="px-6 py-2.5 bg-[#0d0f1a] border-t border-[#212437] flex items-center justify-between text-[11px] text-slate-500 shrink-0 select-none">
-          <span>{formData.versions?.length || 0} versions archived in IndexedDB</span>
-          <span className="font-semibold text-indigo-400 uppercase tracking-wide">
-            {lang === 'ru' ? 'ЛОКАЛЬНЫЙ ХРАНИТЕЛЬ РАБОТЫ — СТРУКТУРА ПАПОК NTFS/FAT32 СИНХРОНИСТКА' : 'LOCAL DRIVE PERSISTED WORKSPACE - NTFS/EXT4 COPIER ACTIVE'}
-          </span>
-          <span className="text-emerald-400 font-bold flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            100% OFFLINE DISK STORE
-          </span>
         </div>
 
       </div>
+
+      {/* ================= FULL SCREEN RESULT OVERLAY MODAL ================= */}
+      {isResultFullScreen && (
+        <div 
+          className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col p-4 sm:p-6 animate-in fade-in duration-200 select-none"
+          onClick={() => setIsResultFullScreen(false)}
+        >
+          {/* Top Control Bar */}
+          <div 
+            className="flex flex-wrap items-center justify-between bg-[#141625] px-4 sm:px-6 py-3 rounded-xl border border-[#212437] mb-3 shadow-2xl shrink-0 gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <ImageIcon className="w-5 h-5 text-indigo-400" />
+              <span className="font-bold text-xs sm:text-sm text-white line-clamp-1">
+                {formData.title || "Результат генерации"} — {t.fullScreen}
+              </span>
+            </div>
+
+            {/* ZOOM & LOUPE MAGNIFIER TOOLBAR */}
+            {formData.resultImage && (
+              <div className="flex items-center gap-1.5 bg-[#0a0b12] px-2.5 py-1 rounded-xl border border-[#212437]">
+                {/* Loupe Glass Mode Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setIsLoupeMode(!isLoupeMode)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border",
+                    isLoupeMode
+                      ? "bg-indigo-600 text-white border-indigo-400 shadow-sm shadow-indigo-500/50"
+                      : "bg-[#141625] text-slate-300 border-[#212437] hover:text-white hover:border-slate-500"
+                  )}
+                  title="Включить режим Лупы (увеличение области под курсором)"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Лупа</span>
+                </button>
+
+                <div className="w-px h-4 bg-[#212437] mx-1" />
+
+                {/* Zoom Out (-) */}
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
+                  title="Уменьшить масштаб (-)"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+
+                {/* Zoom Level Indicator */}
+                <span className="text-xs font-mono font-bold text-indigo-400 px-1 min-w-[45px] text-center">
+                  {Math.round(zoomLevel * 100)}%
+                </span>
+
+                {/* Zoom In (+) */}
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
+                  title="Увеличить масштаб (+)"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+
+                <div className="w-px h-4 bg-[#212437] mx-1" />
+
+                {/* Quick Presets */}
+                {[1, 1.5, 2, 3].map(lvl => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => {
+                      setZoomLevel(lvl);
+                      if (lvl === 1) setZoomPan({ x: 0, y: 0 });
+                    }}
+                    className={cn(
+                      "px-1.5 py-0.5 text-[10px] font-mono font-bold rounded cursor-pointer transition-colors",
+                      zoomLevel === lvl 
+                        ? "bg-indigo-600 text-white" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    {lvl * 100}%
+                  </button>
+                ))}
+
+                {/* Reset Zoom & Pan */}
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition-colors ml-1"
+                  title="Сбросить масштаб и положение"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              {formData.resultImage && (
+                <a
+                  href={formData.resultImage}
+                  download={`Result_${Date.now()}.png`}
+                  className="py-1.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-md shadow-indigo-600/30"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Скачать</span>
+                </a>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsResultFullScreen(false)}
+                className="p-2 bg-[#0a0b12] hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg border border-[#212437] transition-colors cursor-pointer"
+                title="Закрыть (Esc)"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Interactive Zoomable / Loupe Canvas Area */}
+          <div 
+            ref={fullScreenImageContainerRef}
+            className="flex-1 flex items-center justify-center overflow-hidden p-2 relative bg-[#090a12] rounded-2xl border border-[#212437] cursor-crosshair"
+            onClick={(e) => e.stopPropagation()}
+            onWheel={handleWheelZoom}
+            onMouseDown={handleMouseDownPan}
+            onMouseMove={handleMouseMovePan}
+            onMouseUp={handleMouseUpPan}
+            onMouseLeave={handleMouseUpPan}
+            onDoubleClick={handleDoubleClickZoom}
+          >
+            {formData.resultImage ? (
+              <div 
+                className="relative flex items-center justify-center max-h-[85vh] max-w-full"
+                style={{
+                  transform: `translate(${zoomPan.x}px, ${zoomPan.y}px) scale(${zoomLevel})`,
+                  transition: isDraggingZoom ? 'none' : 'transform 0.15s ease-out',
+                  cursor: isLoupeMode ? 'crosshair' : isDraggingZoom ? 'grabbing' : zoomLevel > 1 ? 'grab' : 'zoom-in'
+                }}
+              >
+                <img 
+                  src={formData.resultImage} 
+                  alt="Full scale generation result" 
+                  className="max-h-[82vh] max-w-full object-contain rounded-xl border border-white/10 shadow-2xl select-none"
+                  draggable={false}
+                />
+              </div>
+            ) : formData.finalResult ? (
+              <div className="w-full max-w-4xl bg-[#0d0f1a] border border-[#212437] p-6 rounded-2xl max-h-[80vh] overflow-y-auto custom-scrollbar font-mono text-sm text-slate-100 whitespace-pre-wrap leading-relaxed shadow-2xl">
+                {formData.finalResult}
+              </div>
+            ) : (
+              <div className="text-slate-400 text-sm italic">
+                Результат генерации не загружен.
+              </div>
+            )}
+
+            {/* MAGNIFIER LOUPE LENS OVERLAY (Follows Cursor) */}
+            {isLoupeMode && formData.resultImage && (
+              <div
+                className="pointer-events-none absolute z-50 w-52 h-52 rounded-full border-2 border-indigo-400 shadow-[0_0_30px_rgba(99,102,241,0.7)] overflow-hidden bg-black flex items-center justify-center"
+                style={{
+                  top: `${loupePos.y}px`,
+                  left: `${loupePos.x}px`,
+                  transform: 'translate(-50%, -50%)',
+                  backgroundImage: `url(${formData.resultImage})`,
+                  backgroundPosition: `${loupePos.px}% ${loupePos.py}%`,
+                  backgroundSize: '350%',
+                  backgroundRepeat: 'no-repeat'
+                }}
+              >
+                {/* Loupe Lens Crosshair */}
+                <div className="w-3 h-3 rounded-full border border-indigo-400/80 bg-indigo-500/30" />
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold text-white bg-black/80 px-1.5 py-0.5 rounded border border-white/20">
+                  3.5x ЛУПА
+                </div>
+              </div>
+            )}
+
+            {/* Helper Floating Hint Bar */}
+            {formData.resultImage && (
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10 text-[11px] text-slate-300 font-mono flex flex-wrap items-center justify-center gap-3 pointer-events-none shadow-xl z-20">
+                <span className="flex items-center gap-1 text-indigo-400 font-bold">
+                  <Search className="w-3 h-3" />
+                  <span>Колёсико = Масштаб</span>
+                </span>
+                <span className="text-slate-600 hidden sm:inline">•</span>
+                <span>Двойной клик = Zoom 200%</span>
+                <span className="text-slate-600 hidden sm:inline">•</span>
+                <span>Зажать и тянуть = Перемещение</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

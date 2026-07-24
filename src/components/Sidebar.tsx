@@ -21,7 +21,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { cn, safeUUID, safeAlert, safeConfirm } from '../lib/utils';
-import { db } from '../db';
+import { exportFullDatabase, importFullDatabase } from '../lib/dbBackup';
 
 interface SidebarProps {
   currentFilter: string;
@@ -37,6 +37,8 @@ interface SidebarProps {
   onDeleteCollection: (name: string) => void;
   onDeleteModel: (name: string) => void;
   onOpenSettings: () => void;
+  selectedCount?: number;
+  onExportSelected?: () => void;
 }
 
 export function Sidebar({ 
@@ -52,7 +54,9 @@ export function Sidebar({
   onAddModel,
   onDeleteCollection,
   onDeleteModel,
-  onOpenSettings
+  onOpenSettings,
+  selectedCount = 0,
+  onExportSelected
 }: SidebarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showFolderMap, setShowFolderMap] = useState(false);
@@ -117,20 +121,10 @@ export function Sidebar({
   ];
 
   const handleExport = async () => {
-    try {
-      const allData = await db.prompts.toArray();
-      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-        JSON.stringify(allData, null, 2)
-      )}`;
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', jsonString);
-      downloadAnchor.setAttribute('download', 'PromptVault_LocalHDD_Backup.json');
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-    } catch (err) {
-      console.error(err);
-      safeAlert(lang === 'ru' ? 'Ошибка экспорта данных.' : 'Failed to export database.');
+    if (onExportSelected) {
+      onExportSelected();
+    } else {
+      await exportFullDatabase(lang);
     }
   };
 
@@ -141,40 +135,12 @@ export function Sidebar({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const importedData = JSON.parse(event.target?.result as string);
-        if (Array.isArray(importedData)) {
-          let count = 0;
-          for (const item of importedData) {
-            if (item.title && item.promptContent) {
-              const existing = await db.prompts.get(item.id);
-              if (existing) {
-                await db.prompts.put(item);
-              } else {
-                await db.prompts.add({
-                  ...item,
-                  id: item.id || safeUUID(),
-                  createdAt: item.createdAt || Date.now(),
-                  updatedAt: item.updatedAt || Date.now()
-                });
-              }
-              count++;
-            }
-          }
-          safeAlert(lang === 'ru' ? `Успешно импортировано ${count} шаблонов!` : `Imported ${count} template records!`);
-          window.location.reload();
-        } else {
-          safeAlert(lang === 'ru' ? 'Неверный формат резервной копии.' : 'Invalid file backup schema.');
-        }
-      } catch (err) {
-        console.error(err);
-        safeAlert(lang === 'ru' ? 'Ошибка чтения файла.' : 'Could not parse copy.');
-      }
-    };
-    reader.readAsText(file);
+    try {
+      await importFullDatabase(file, lang);
+    } catch (err) {
+      console.error(err);
+    }
+    e.target.value = '';
   };
 
   return (
@@ -402,24 +368,35 @@ export function Sidebar({
           </button>
           
           {showFolderMap && (
-            <div className="mt-2 bg-[#0d0f1a] rounded p-2.5 border border-[#212437]/60 font-mono text-[10px] leading-relaxed text-slate-400">
-              <div className="text-indigo-400 font-bold mb-1 border-b border-[#212437] pb-1">D:\PromptVault\</div>
-              <div className="pl-1">
-                <div className="flex items-center gap-1 text-slate-500"><Folder className="w-3 h-3 text-yellow-600/70" /> [Collections]</div>
+            <div className="mt-2 bg-[#0d0f1a] rounded-xl p-3 border border-[#212437]/80 font-sans text-[10px] leading-relaxed text-slate-400 space-y-2">
+              <div className="flex items-center justify-between text-indigo-400 font-mono font-bold border-b border-[#212437] pb-1.5">
+                <span>[IndexedDB / Диск ПК]</span>
+                <span className="text-[9px] text-emerald-400 font-sans">● Сохранено</span>
+              </div>
+
+              <p className="text-[10px] text-slate-400 font-sans leading-normal">
+                {lang === 'ru'
+                  ? 'Все промпты автоматически хранятся в защищённом хранилище IndexedDB вашего браузера на жестком диске. Чтобы физически сохранить копию на диск C: или D:, нажмите кнопку экспорта:'
+                  : 'All prompts are stored locally on your hard disk inside browser IndexedDB. To save a copy as a file on drive C: or D:, click export below:'
+                }
+              </p>
+
+              <button
+                type="button"
+                onClick={handleExport}
+                className="w-full py-1.5 px-2 bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-300 rounded-lg font-bold text-[10px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-indigo-400" />
+                {lang === 'ru' ? 'Скачать архив всей базы (.json)' : 'Export Full Database (.json)'}
+              </button>
+
+              <div className="font-mono text-[9px] text-slate-500 pt-1 border-t border-[#212437]/50">
+                <div className="text-slate-400 font-semibold mb-0.5">Структура элементов в базе:</div>
                 {collections.slice(0, 3).map(col => (
-                  <div key={col} className="pl-3.5 border-l border-slate-800 text-slate-350">
+                  <div key={col} className="pl-1 text-slate-400">
                     📂 {col}
-                    {models.slice(0, 2).map(mod => (
-                      <div key={mod} className="pl-3 border-l border-slate-800 text-slate-500">
-                        📁 {mod}
-                        <div className="pl-3 text-slate-600 text-[9px]">📄 prompt.txt</div>
-                        <div className="pl-3 text-slate-600 text-[9px]">🎞️ result_snap.png</div>
-                        <div className="pl-3 text-slate-600 text-[9px]">📁 References</div>
-                      </div>
-                    ))}
                   </div>
                 ))}
-                {collections.length > 3 && <div className="pl-3 text-slate-650">... (+{collections.length - 3} folders)</div>}
               </div>
             </div>
           )}
@@ -441,11 +418,12 @@ export function Sidebar({
         </button>
 
         <div className="pt-1 px-2 flex items-center justify-between gap-1 text-slate-500">
-          <button onClick={handleImport} className="flex items-center gap-1 hover:text-white text-xs py-1 transition-colors">
+          <button onClick={handleImport} className="flex items-center gap-1 hover:text-white text-xs py-1 transition-colors cursor-pointer" title={lang === 'ru' ? 'Импорт файла (.json)' : 'Import file (.json)'}>
             <Upload className="w-3.5 h-3.5"/> {t.import}
           </button>
-          <button onClick={handleExport} className="flex items-center gap-1 hover:text-white text-xs py-1 transition-colors">
-            <Download className="w-3.5 h-3.5"/> {t.export}
+          <button onClick={handleExport} className="flex items-center gap-1 hover:text-indigo-400 text-xs py-1 transition-colors cursor-pointer" title={selectedCount > 0 ? `Export ${selectedCount} items` : `Export (.json)`}>
+            <Download className="w-3.5 h-3.5 text-indigo-400"/>
+            <span>{selectedCount > 0 ? `${t.export} (${selectedCount})` : t.export}</span>
           </button>
           <button className="hover:text-white p-1 transition-colors cursor-pointer" title={lang === 'ru' ? 'Настройки системы' : 'Settings'} onClick={onOpenSettings}><Settings className="w-3.5 h-3.5"/></button>
         </div>

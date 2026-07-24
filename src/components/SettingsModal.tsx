@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, Settings, Trash2, Clock, ShieldAlert, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Settings, Trash2, Clock, ShieldAlert, Check, Download, Upload, HardDrive } from 'lucide-react';
 import { db } from '../db';
 import { safeAlert, safeConfirm } from '../lib/utils';
+import { exportFullDatabase, importFullDatabase } from '../lib/dbBackup';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -12,13 +13,15 @@ interface SettingsModalProps {
 export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
   const [retentionDays, setRetentionDays] = useState<number>(30);
   const [archivedCount, setArchivedCount] = useState<number>(0);
+  const [totalPromptsCount, setTotalPromptsCount] = useState<number>(0);
   const [successMsg, setSuccessMsg] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Translations
   const t = {
     ru: {
       title: 'Настройки системы',
-      subtitle: 'Параметры очистки архива и резервирования',
+      subtitle: 'Параметры очистки архива и локального резервирования',
       retentionLabel: 'Период хранения удаленных карточек:',
       retentionHint: 'Карточки перемещаются в архив/корзину и хранятся указанное время, защищая от случайного удаления.',
       purgeImmediate: 'Сразу стирать (без корзины)',
@@ -30,10 +33,17 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
       saveButton: 'Применить',
       close: 'Закрыть',
       autoCleanupDesc: 'Автоматическая очистка просроченных файлов запускается при каждом открытии приложения.',
+      
+      // HDD Storage info
+      storageTitle: 'Локальное хранилище на диске (HDD/SSD)',
+      storageDesc: 'Все карточки промптов, истории версий и прикреплённые диалоги сохраняются непосредственно на ваш жесткий диск в локальную базу данных IndexedDB браузера.',
+      exportDbBtn: 'Скачать архив всей базы (.json)',
+      importDbBtn: 'Восстановить базу из файла (.json)',
+      totalActiveCards: 'Всего промптов в базе:',
     },
     en: {
       title: 'System Settings',
-      subtitle: 'Trash retention & archive cleanup configurations',
+      subtitle: 'Trash retention & database backup configurations',
       retentionLabel: 'Deleted cards retention period:',
       retentionHint: 'Cards move to the archive/bin for the selected period to safeguard against accidental deletions.',
       purgeImmediate: 'Immediate Purge (No recycle bin)',
@@ -45,6 +55,13 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
       saveButton: 'Save Settings',
       close: 'Close',
       autoCleanupDesc: 'Expired templates auto-removal runs automatically on application startup.',
+
+      // HDD Storage info
+      storageTitle: 'Local Disk Storage (HDD/SSD)',
+      storageDesc: 'All prompt cards, version histories, and chat logs are saved directly to your hard drive inside browser IndexedDB.',
+      exportDbBtn: 'Export Entire Database (.json)',
+      importDbBtn: 'Restore Database from File (.json)',
+      totalActiveCards: 'Total prompts in DB:',
     }
   }[lang];
 
@@ -55,15 +72,10 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
         setRetentionDays(parseInt(saved, 10));
       }
       
-      // Count archived prompts
-      db.prompts.where('isArchived').equals(1).count().then(count => {
-        setArchivedCount(count);
-      }).catch(() => {
-        // Fallback count
-        db.prompts.toArray().then(arr => {
-          setArchivedCount(arr.filter(p => p.isArchived).length);
-        });
-      });
+      db.prompts.toArray().then(arr => {
+        setTotalPromptsCount(arr.length);
+        setArchivedCount(arr.filter(p => p.isArchived).length);
+      }).catch(err => console.error(err));
     }
   }, [isOpen]);
 
@@ -73,7 +85,7 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
     setTimeout(() => {
       setSuccessMsg('');
       onClose();
-    }, 1500);
+    }, 1200);
   };
 
   const handlePurgeAllArchive = async () => {
@@ -89,6 +101,7 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
           await Promise.all(archivedIds.map(id => db.prompts.delete(id)));
         }
         setArchivedCount(0);
+        setTotalPromptsCount(prev => Math.max(0, prev - archivedIds.length));
         safeAlert(lang === 'ru' ? 'Архив очищен!' : 'Archive cleared!');
       } catch (err) {
         console.error(err);
@@ -96,11 +109,26 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
     }
   };
 
+  const handleExportDb = async () => {
+    await exportFullDatabase(lang);
+  };
+
+  const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      await importFullDatabase(file, lang);
+    } catch (err) {
+      console.error(err);
+    }
+    e.target.value = '';
+  };
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-[#141625] border border-[#212437] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col">
+      <div className="bg-[#141625] border border-[#212437] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         
         {/* Header */}
         <div className="px-6 py-4 bg-[#1b1e32]/85 border-b border-[#212437] flex items-center justify-between select-none shrink-0">
@@ -121,8 +149,53 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6 text-left">
+        <div className="p-6 space-y-6 text-left overflow-y-auto custom-scrollbar">
           
+          {/* HDD STORAGE & BACKUP EXPORT SECTION */}
+          <div className="bg-[#0d0f1a] border border-indigo-500/20 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-wider">
+              <HardDrive className="w-4 h-4 text-indigo-400 shrink-0" />
+              <span>{t.storageTitle}</span>
+            </div>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {t.storageDesc}
+            </p>
+
+            <div className="flex items-center justify-between text-xs py-1 px-2.5 bg-[#141625] rounded-lg border border-[#212437]">
+              <span className="text-slate-400">{t.totalActiveCards}</span>
+              <span className="text-indigo-400 font-mono font-bold">{totalPromptsCount}</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleExportDb}
+                className="py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-md shadow-indigo-600/20"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {t.exportDbBtn}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="py-2 px-3 bg-[#1b1e32] hover:bg-[#252945] border border-[#2f3353] text-slate-200 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-indigo-400" />
+                {t.importDbBtn}
+              </button>
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImportFileChange}
+                accept=".json"
+                className="hidden"
+              />
+            </div>
+          </div>
+
           {/* Settings Section 1: Retention Period */}
           <div className="space-y-2.5">
             <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
